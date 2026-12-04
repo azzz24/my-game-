@@ -73,12 +73,12 @@
     farm: {
       name: 'Sunseed Farm', element: 'Farm', icon: '♧', cost: 20, color: '#d8bd72',
       description: 'Earns gold after every cleared wave · Max 3',
-      income: [5, 10, 16, 23, 31],
+      income: [8, 16, 28, 44, 65],
       upgrades: [
-        { name: 'Seedling Beds', description: 'Adds crop beds and raises income to 10 gold per wave.' },
-        { name: 'Granary Silo', description: 'Builds a grain silo and raises income to 16 gold per wave.' },
-        { name: 'Windmill', description: 'Adds a windmill and raises income to 23 gold per wave.' },
-        { name: 'Golden Harvest', description: 'Adds a golden roof and raises income to 31 gold per wave.' }
+        { name: 'Seedling Beds', description: 'Adds crop beds and raises income to 16 gold per wave.' },
+        { name: 'Granary Silo', description: 'Builds a grain silo and raises income to 28 gold per wave.' },
+        { name: 'Windmill', description: 'Adds a windmill and raises income to 44 gold per wave.' },
+        { name: 'Golden Harvest', description: 'Adds a golden roof and raises income to 65 gold per wave.' }
       ]
     }
   };
@@ -414,7 +414,7 @@
       }
       return;
     }
-    const clickedTower = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - point.x, tower.y - point.y) < (tower.type === 'farm' ? 29 : tower.type === 'fire' ? 34 : 25));
+    const clickedTower = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - point.x, tower.y - point.y) < (tower.type === 'farm' ? 29 : 36));
     state.selectedTower = clickedTower ? clickedTower.id : null;
     refreshUI();
   }
@@ -1561,6 +1561,516 @@
     ctx.restore();
   }
 
+  function drawWaterCreature(tower, x, y, evolved, attackStrength, idlePhase) {
+    const bob = Math.sin(idlePhase * .85) * 1.4;
+    const finWave = Math.sin(idlePhase * 1.7) * 3;
+    const recoil = attackStrength * 2.5;
+    ctx.save();
+    ctx.translate(-(tower.aimX ?? 1) * recoil, -(tower.aimY ?? 0) * recoil);
+
+    const glow = ctx.createRadialGradient(x, y - 17 + bob, 3, x, y - 17 + bob, 42);
+    glow.addColorStop(0, evolved ? '#80edee48' : '#63c9e626');
+    glow.addColorStop(1, '#63c9e600');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 16 + bob, 40, 35, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#141d2199';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 21, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drawFin = (side, scale = 1) => {
+      ctx.save();
+      ctx.translate(x + side * 15, y - 25 + bob);
+      ctx.scale(side, 1);
+      ctx.fillStyle = '#285a70';
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.quadraticCurveTo(8, -9 - finWave * scale, 4, -19 - finWave * scale);
+      ctx.quadraticCurveTo(14, -15, 17, -8);
+      ctx.quadraticCurveTo(14, -2, 8, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = evolved ? '#67d6dc' : '#4aafc9';
+      ctx.beginPath();
+      ctx.moveTo(2, 2);
+      ctx.quadraticCurveTo(8, -8 - finWave * scale, 5, -15 - finWave * scale);
+      ctx.quadraticCurveTo(13, -11, 14, -7);
+      ctx.quadraticCurveTo(10, -1, 5, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#c9fff1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(3, 1);
+      ctx.lineTo(9, -7 - finWave * scale);
+      ctx.lineTo(13, -9);
+      ctx.moveTo(7, -3);
+      ctx.lineTo(6, -12);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawFin(-1, 1);
+    drawFin(1, 1);
+    if (evolved) {
+      drawFin(-1, 1.55);
+      drawFin(1, 1.55);
+    }
+
+    // Axolotl body with a broad face, soft belly and curled swimming tail.
+    ctx.fillStyle = '#1e4c60';
+    ctx.beginPath();
+    ctx.moveTo(x - 13, y - 28 + bob);
+    ctx.quadraticCurveTo(x + 2, y - 41 + bob, x + 17, y - 27 + bob);
+    ctx.quadraticCurveTo(x + 24, y - 16 + bob, x + 14, y - 7 + bob);
+    ctx.lineTo(x + 12, y + 2 + bob);
+    ctx.quadraticCurveTo(x, y + 9 + bob, x - 13, y + 2 + bob);
+    ctx.lineTo(x - 15, y - 8 + bob);
+    ctx.quadraticCurveTo(x - 23, y - 17 + bob, x - 13, y - 28 + bob);
+    ctx.closePath();
+    ctx.fill();
+    const skin = ctx.createLinearGradient(x - 15, y - 35, x + 15, y + 3);
+    skin.addColorStop(0, evolved ? '#a5f2e5' : '#8be1e3');
+    skin.addColorStop(.55, '#55bdcf');
+    skin.addColorStop(1, '#318aa8');
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 17 + bob, 17, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d7fff0';
+    ctx.beginPath();
+    ctx.ellipse(x + 2, y - 9 + bob, 10, 7, -.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4baac0';
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y - 6 + bob);
+    ctx.quadraticCurveTo(x - 14, y + 4 + bob, x - 26 + finWave, y + 1 + bob);
+    ctx.quadraticCurveTo(x - 36 + finWave, y - 7 + bob, x - 31 + finWave, y - 13 + bob);
+    ctx.quadraticCurveTo(x - 27, y - 5 + bob, x - 17, y - 11 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#8ce5e4';
+    ctx.beginPath();
+    ctx.moveTo(x - 14, y - 5 + bob);
+    ctx.quadraticCurveTo(x - 22 + finWave, y + 1 + bob, x - 31 + finWave, y - 4 + bob);
+    ctx.lineTo(x - 23, y - 7 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    for (let i = 0; i < 5; i += 1) {
+      const side = i % 2 ? 1 : -1;
+      const row = Math.floor(i / 2);
+      ctx.fillStyle = i % 2 ? '#c1f3df' : '#378eaa';
+      ctx.beginPath();
+      ctx.arc(x + side * (8 + row * 2), y - 25 + row * 7 + bob, 1.6 + (i % 3) * .35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#173b50';
+    ctx.beginPath();
+    ctx.ellipse(x - 6, y - 21 + bob, 2.7, 4, -.1, 0, Math.PI * 2);
+    ctx.ellipse(x + 7, y - 21 + bob, 2.7, 4, .1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f2fff0';
+    ctx.fillRect(x - 7, y - 23 + bob, 1.5, 2);
+    ctx.fillRect(x + 6, y - 23 + bob, 1.5, 2);
+    ctx.strokeStyle = '#276b82';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - 12 + bob);
+    ctx.quadraticCurveTo(x, y - 9 + bob, x + 4, y - 12 + bob);
+    ctx.stroke();
+    ctx.fillStyle = '#f2a6a0';
+    ctx.fillRect(x - 12, y - 16 + bob, 3, 2);
+    ctx.fillRect(x + 10, y - 16 + bob, 3, 2);
+    ctx.fillStyle = '#317d94';
+    ctx.fillRect(x - 11, y + bob, 7, 5);
+    ctx.fillRect(x + 5, y + bob, 7, 5);
+
+    if (evolved) {
+      // Evolved crown gills, cheek fins and luminous dorsal ridge.
+      for (let side of [-1, 1]) {
+        ctx.fillStyle = '#48b8cb';
+        ctx.beginPath();
+        ctx.moveTo(x + side * 9, y - 22 + bob);
+        ctx.lineTo(x + side * 16, y - 39 - finWave * .5 + bob);
+        ctx.lineTo(x + side * 20, y - 34 + bob);
+        ctx.lineTo(x + side * 18, y - 25 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#c4fff0';
+        ctx.beginPath();
+        ctx.moveTo(x + side * 12, y - 25 + bob);
+        ctx.lineTo(x + side * 17, y - 35 - finWave * .5 + bob);
+        ctx.lineTo(x + side * 17, y - 27 + bob);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = '#baf5e2';
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y - 31 + bob);
+      ctx.lineTo(x - 5, y - 39 + finWave * .3 + bob);
+      ctx.lineTo(x, y - 34 + bob);
+      ctx.lineTo(x + 5, y - 42 - finWave * .3 + bob);
+      ctx.lineTo(x + 8, y - 29 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#8ef2e9aa';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y - 17 + bob, 30 + Math.sin(idlePhase * 2) * 2, .15, Math.PI * 1.9);
+      ctx.stroke();
+    }
+    if (attackStrength > .1) {
+      ctx.globalAlpha = attackStrength * .85;
+      ctx.strokeStyle = evolved ? '#eaffee' : '#b9fff0';
+      ctx.lineWidth = 2 + attackStrength;
+      ctx.beginPath();
+      ctx.arc(x + 13, y - 18 + bob, 15 + attackStrength * 7, -.8, .8);
+      ctx.stroke();
+      ctx.fillStyle = '#eafff3';
+      ctx.beginPath();
+      ctx.arc(x + 18, y - 18 + bob, 3 + attackStrength * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawEarthCreature(tower, x, y, evolved, attackStrength, idlePhase) {
+    const bob = Math.sin(idlePhase * .65) * 1.1;
+    const step = Math.sin(idlePhase * 1.4) * 1.5;
+    const recoil = attackStrength * 2;
+    ctx.save();
+    ctx.translate(-(tower.aimX ?? 1) * recoil, -(tower.aimY ?? 0) * recoil);
+
+    const glow = ctx.createRadialGradient(x, y - 15 + bob, 4, x, y - 15 + bob, evolved ? 47 : 38);
+    glow.addColorStop(0, evolved ? '#e4bd7d36' : '#c9a16a22');
+    glow.addColorStop(1, '#c9a16a00');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 14 + bob, 41, 32, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#171a1a99';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 23, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sturdy tortoise legs and neck.
+    ctx.fillStyle = '#463b32';
+    ctx.fillRect(x - 18, y - 5 + bob, 11, 10 + step);
+    ctx.fillRect(x + 8, y - 5 + bob, 11, 10 - step);
+    ctx.fillRect(x - 16, y + 2 + bob, 9, 5);
+    ctx.fillRect(x + 8, y + 2 + bob, 9, 5);
+    ctx.fillStyle = '#c4a06a';
+    ctx.fillRect(x - 15, y - 3 + bob, 7, 7 + step);
+    ctx.fillRect(x + 10, y - 3 + bob, 7, 7 - step);
+    ctx.fillStyle = '#ead39a';
+    ctx.fillRect(x - 14, y + 2 + bob + step, 2, 2);
+    ctx.fillRect(x + 12, y + 2 + bob - step, 2, 2);
+
+    // Layered domed shell with segmented plates and a natural ridge.
+    ctx.fillStyle = '#322e2b';
+    ctx.beginPath();
+    ctx.ellipse(x - 2, y - 18 + bob, 22, 16, -.08, Math.PI, Math.PI * 2);
+    ctx.lineTo(x + 20, y - 14 + bob);
+    ctx.quadraticCurveTo(x + 2, y + 1 + bob, x - 22, y - 11 + bob);
+    ctx.closePath();
+    ctx.fill();
+    const shell = ctx.createLinearGradient(x - 20, y - 33, x + 18, y - 8);
+    shell.addColorStop(0, evolved ? '#b88455' : '#9a7652');
+    shell.addColorStop(.5, evolved ? '#806347' : '#735a42');
+    shell.addColorStop(1, '#4e493d');
+    ctx.fillStyle = shell;
+    ctx.beginPath();
+    ctx.ellipse(x - 2, y - 18 + bob, 19, 13, -.08, Math.PI, Math.PI * 2);
+    ctx.lineTo(x + 17, y - 14 + bob);
+    ctx.quadraticCurveTo(x + 1, y - 1 + bob, x - 21, y - 11 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#d1ae77';
+    ctx.lineWidth = 1.5;
+    for (let plate = -1; plate <= 1; plate += 1) {
+      ctx.beginPath();
+      ctx.moveTo(x - 2 + plate * 9, y - 30 + bob);
+      ctx.lineTo(x - 2 + plate * 10, y - 17 + bob);
+      ctx.lineTo(x - 5 + plate * 7, y - 9 + bob);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(x - 17, y - 19 + bob);
+    ctx.quadraticCurveTo(x - 2, y - 24 + bob, x + 14, y - 18 + bob);
+    ctx.stroke();
+    ctx.strokeStyle = '#554333';
+    ctx.beginPath();
+    ctx.moveTo(x - 14, y - 12 + bob);
+    ctx.quadraticCurveTo(x - 2, y - 7 + bob, x + 12, y - 12 + bob);
+    ctx.stroke();
+
+    // Head, beak-like snout, calm eye and cheek scales.
+    ctx.fillStyle = '#594a39';
+    ctx.beginPath();
+    ctx.ellipse(x + 17, y - 17 + bob, 12, 10, -.12, 0, Math.PI * 2);
+    ctx.fill();
+    const skin = ctx.createLinearGradient(x + 8, y - 28, x + 29, y - 8);
+    skin.addColorStop(0, evolved ? '#d3b77f' : '#bf9a69');
+    skin.addColorStop(1, '#80694b');
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(x + 17, y - 18 + bob, 9, 8, -.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dec58f';
+    ctx.beginPath();
+    ctx.ellipse(x + 23, y - 14 + bob, 5, 3, .15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2c2925';
+    ctx.fillRect(x + 15, y - 21 + bob, 2.5, 3);
+    ctx.fillStyle = '#fff1c8';
+    ctx.fillRect(x + 15, y - 22 + bob, 1.5, 1.5);
+    ctx.fillStyle = '#725943';
+    ctx.fillRect(x + 23, y - 15 + bob, 2, 1);
+
+    if (evolved) {
+      // Crystal-backed evolution opens glowing magma seams across the shell.
+      const pulse = .65 + Math.sin(idlePhase * 2.5) * .25;
+      ctx.fillStyle = '#49382f';
+      for (const [dx, height] of [[-13, 9], [-4, 14], [6, 11], [14, 7]]) {
+        ctx.beginPath();
+        ctx.moveTo(x + dx - 4, y - 23 + bob);
+        ctx.lineTo(x + dx, y - 33 - height * .35 + bob);
+        ctx.lineTo(x + dx + 5, y - 23 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, ${Math.round(96 + pulse * 80)}, 53, ${pulse})`;
+        ctx.beginPath();
+        ctx.moveTo(x + dx - 1, y - 23 + bob);
+        ctx.lineTo(x + dx, y - 29 - height * .2 + bob);
+        ctx.lineTo(x + dx + 2, y - 23 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#49382f';
+      }
+      ctx.strokeStyle = `rgba(255, 139, 66, ${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y - 20 + bob);
+      ctx.lineTo(x - 5, y - 15 + bob);
+      ctx.lineTo(x + 2, y - 21 + bob);
+      ctx.lineTo(x + 9, y - 15 + bob);
+      ctx.stroke();
+      ctx.strokeStyle = '#e7bf81aa';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x - 2, y - 18 + bob, 29 + Math.sin(idlePhase * 2) * 2, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (attackStrength > .08) {
+      ctx.globalAlpha = attackStrength * .8;
+      ctx.strokeStyle = evolved ? '#ffbd70' : '#dfbf8a';
+      ctx.lineWidth = 2 + attackStrength;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 4, 20 + attackStrength * 9, 4 + attackStrength * 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#d6ad75';
+      for (let i = 0; i < 4; i += 1) {
+        ctx.fillRect(x - 20 + i * 12, y + 7 + (i % 2) * 2 + attackStrength * 5, 4, 3);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawWindCreature(tower, x, y, evolved, attackStrength, idlePhase) {
+    const bob = Math.sin(idlePhase * 1.2) * 1.8;
+    const earWave = Math.sin(idlePhase * 1.4) * 4;
+    const recoil = attackStrength * 2.8;
+    ctx.save();
+    ctx.translate(-(tower.aimX ?? 1) * recoil, -(tower.aimY ?? 0) * recoil);
+
+    const glow = ctx.createRadialGradient(x, y - 18 + bob, 3, x, y - 18 + bob, evolved ? 47 : 39);
+    glow.addColorStop(0, evolved ? '#c3efa348' : '#9dde9a25');
+    glow.addColorStop(1, '#9dde9a00');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 15 + bob, 40, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#151d1999';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 20, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drawWing = (side, flap) => {
+      ctx.save();
+      ctx.translate(x + side * 8, y - 19 + bob);
+      ctx.rotate(side * (-.22 - flap * .35));
+      ctx.scale(side, 1);
+      ctx.fillStyle = evolved ? '#466a4b' : '#3f6245';
+      ctx.beginPath();
+      ctx.moveTo(0, 3);
+      ctx.quadraticCurveTo(9, -15 - flap * 5, 25, -18 - flap * 4);
+      ctx.quadraticCurveTo(21, -7, 15, 2);
+      ctx.quadraticCurveTo(9, -3, 0, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = evolved ? '#a7df9a' : '#85c987';
+      ctx.beginPath();
+      ctx.moveTo(3, 2);
+      ctx.quadraticCurveTo(12, -11 - flap * 4, 22, -15 - flap * 3);
+      ctx.quadraticCurveTo(16, -5, 12, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#d7f0b2';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(2, 3);
+      ctx.lineTo(20, -13 - flap * 3);
+      ctx.moveTo(8, 0);
+      ctx.lineTo(15, -12 - flap * 2);
+      ctx.stroke();
+      ctx.restore();
+    };
+    const flap = Math.sin(idlePhase * 2.1) * .5 + attackStrength * 1.4;
+    drawWing(-1, flap);
+    drawWing(1, flap);
+
+    // Springy hare body, long ears, pale muzzle and oversized wind-soft tail.
+    ctx.fillStyle = '#30483b';
+    ctx.beginPath();
+    ctx.ellipse(x + 1, y - 12 + bob, 16, 20, -.16, 0, Math.PI * 2);
+    ctx.fill();
+    const fur = ctx.createLinearGradient(x - 14, y - 33, x + 13, y + 4);
+    fur.addColorStop(0, evolved ? '#d2f0ae' : '#b6e59b');
+    fur.addColorStop(.55, '#82c784');
+    fur.addColorStop(1, '#4f996b');
+    ctx.fillStyle = fur;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 15 + bob, 13, 17, -.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dbedb5';
+    ctx.beginPath();
+    ctx.ellipse(x + 8, y - 13 + bob, 10, 9, -.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f1f3d0';
+    ctx.beginPath();
+    ctx.ellipse(x + 13, y - 10 + bob, 6, 4, -.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    const earTip = (side, length, phase) => {
+      ctx.save();
+      ctx.translate(x + side * 5, y - 29 + bob);
+      ctx.rotate(side * (.22 + Math.sin(idlePhase * 1.8 + phase) * .12 + attackStrength * .1));
+      ctx.fillStyle = '#365940';
+      ctx.beginPath();
+      ctx.moveTo(-4, 2);
+      ctx.quadraticCurveTo(-9, -length * .6, -3, -length);
+      ctx.quadraticCurveTo(4, -length * .82, 5, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = evolved ? '#f0d7b2' : '#e8c9ae';
+      ctx.beginPath();
+      ctx.moveTo(-1, -3);
+      ctx.quadraticCurveTo(-5, -length * .55, -2, -length * .84);
+      ctx.quadraticCurveTo(2, -length * .67, 2, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#e2f5c2';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.lineTo(-2, -length * .72);
+      ctx.stroke();
+      ctx.restore();
+    };
+    earTip(-1, evolved ? 34 : 29, 0);
+    earTip(1, evolved ? 38 : 32, 1.7 + earWave * .04);
+
+    ctx.fillStyle = '#e6f4ce';
+    ctx.beginPath();
+    ctx.ellipse(x - 13, y - 14 + bob, 7, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff2d6';
+    ctx.fillRect(x + 7, y - 20 + bob, 4, 5);
+    ctx.fillStyle = '#38523d';
+    ctx.fillRect(x + 9, y - 19 + bob, 2, 4);
+    ctx.fillStyle = '#fff9df';
+    ctx.fillRect(x + 9, y - 19 + bob, 1, 1);
+    ctx.fillStyle = '#df8f94';
+    ctx.fillRect(x + 18, y - 12 + bob, 3, 2);
+    ctx.strokeStyle = '#437c54';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y - 8 + bob);
+    ctx.quadraticCurveTo(x + 16, y - 6 + bob, x + 18, y - 9 + bob);
+    ctx.stroke();
+    ctx.fillStyle = '#ecf3c7';
+    ctx.beginPath();
+    ctx.arc(x - 14, y - 12 + bob, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f5f0d8';
+    ctx.beginPath();
+    ctx.arc(x - 17, y - 13 + bob, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8acb84';
+    ctx.fillRect(x - 10, y - 2 + bob, 9, 7 + Math.sin(idlePhase * 1.7) * 1.3);
+    ctx.fillRect(x + 4, y - 1 + bob, 9, 7 - Math.sin(idlePhase * 1.7) * 1.3);
+    ctx.fillStyle = '#d7efb2';
+    ctx.fillRect(x - 9, y + 3 + bob, 7, 2);
+    ctx.fillRect(x + 5, y + 3 + bob, 7, 2);
+
+    if (evolved) {
+      // Evolved wind hare gains a wide feather mantle and a radiant brow crest.
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = '#d5efad';
+        for (let feather = 0; feather < 4; feather += 1) {
+          ctx.beginPath();
+          ctx.moveTo(x + side * 8, y - 19 + bob);
+          ctx.quadraticCurveTo(
+            x + side * (19 + feather * 3),
+            y - 35 - flap * 4 + feather * 4 + bob,
+            x + side * (34 + feather * 3),
+            y - 27 + feather * 7 + bob
+          );
+          ctx.quadraticCurveTo(x + side * 23, y - 13 + bob, x + side * 8, y - 10 + bob);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#83c781';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + side * 10, y - 17 + bob);
+          ctx.lineTo(x + side * (30 + feather * 3), y - 25 + feather * 7 + bob);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = '#e3f5b5';
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y - 30 + bob);
+      ctx.lineTo(x - 13, y - 41 + bob);
+      ctx.lineTo(x - 4, y - 37 + bob);
+      ctx.lineTo(x, y - 47 + bob);
+      ctx.lineTo(x + 4, y - 37 + bob);
+      ctx.lineTo(x + 13, y - 42 + bob);
+      ctx.lineTo(x + 8, y - 30 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff5ce';
+      ctx.fillRect(x - 1, y - 39 + bob, 3, 4);
+      ctx.strokeStyle = '#d6f4b0aa';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y - 17 + bob, 32 + Math.sin(idlePhase * 2.5) * 2, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.stroke();
+    }
+    if (attackStrength > .1) {
+      ctx.globalAlpha = attackStrength * .8;
+      ctx.strokeStyle = evolved ? '#efffc4' : '#c9f3ad';
+      ctx.lineWidth = 2 + attackStrength;
+      ctx.beginPath();
+      ctx.moveTo(x + 10, y - 18 + bob);
+      ctx.quadraticCurveTo(x + 24 + attackStrength * 9, y - 30 + bob, x + 35 + attackStrength * 12, y - 16 + bob);
+      ctx.quadraticCurveTo(x + 24 + attackStrength * 9, y - 5 + bob, x + 10, y - 18 + bob);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawElementalTower(tower, selected = false) {
     const data = getUnitData(tower);
     const x = Math.round(tower.x);
@@ -1578,6 +2088,19 @@
       ctx.fillStyle = color;
       ctx.fillRect(left + column * 2, top + row * 2, width * 2, height * 2);
     };
+
+    if (tower.type === 'water') {
+      drawWaterCreature(tower, x, y, evolved, attackStrength, idlePhase);
+      return;
+    }
+    if (tower.type === 'earth') {
+      drawEarthCreature(tower, x, y, evolved, attackStrength, idlePhase);
+      return;
+    }
+    if (tower.type === 'wind') {
+      drawWindCreature(tower, x, y, evolved, attackStrength, idlePhase);
+      return;
+    }
 
     ctx.save();
     ctx.translate(x, y);
@@ -2162,7 +2685,7 @@
   canvas.addEventListener('click', onCanvasClick);
   canvas.addEventListener('mousemove', (event) => {
     state.mouse = worldPoint(event);
-    const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < (tower.type === 'farm' ? 29 : tower.type === 'fire' ? 34 : 25));
+    const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < (tower.type === 'farm' ? 29 : 36));
     const enemy = [...state.enemies].reverse().find((item) => Math.hypot(item.x - state.mouse.x, item.y - state.mouse.y) < item.radius + 6);
     state.hoverTower = found ? found.id : null;
     state.hoverEnemy = enemy ? enemy.id : null;

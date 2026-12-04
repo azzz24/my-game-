@@ -11,7 +11,7 @@ Open `index.html` in a modern web browser, or serve this directory with any stat
 ## Play
 
 - Start with 150 gold and choose between four elemental towers: Fire, Water, Earth, and Wind. Each can be selected in the shop and placed on open ground.
-- Place up to three Sunseed Farms for 20 gold each. Farms earn 5 gold after every cleared wave and have four upgrades that increase income to 10, 16, 23, and 31 gold per wave, each with a visible farm makeover.
+- Place up to three Sunseed Farms for 20 gold each. Farms earn 8 gold after every cleared wave and have four upgrades that increase income to 16, 28, 44, and 65 gold per wave, each with a visible farm makeover.
 - Elemental passives apply burn, slow, poison, or growing Earth damage (up to 20% after five waves since placement).
 - Each tower has five paid upgrades. Upgrade three unlocks a unique area attack with its own visual effect and an expanded splash radius.
 - Click open ground to place it; towers cannot be placed on the trail or on top of another tower.
