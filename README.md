@@ -8,7 +8,7 @@ Open `index.html` in a modern web browser, or serve this directory with any stat
 
 ## Play
 
-- Choose one of three original heroes from the opening menu. Each has a distinct attack and five paid upgrades; the fifth unlocks a powerful special move.
+- Choose one of three original, anime-inspired pixel-art heroes from the opening menu. Each has a distinct attack and five paid upgrades; the fifth unlocks a powerful special move with its own visual and gameplay effect.
 - Tovan is the high-ground specialist: the hero starts on a marked hill and gains extra damage and range there.
 - Start with 150 gold and choose a defence from the shop.
 - Click open ground to place it; towers cannot be placed on the trail or on top of another tower.

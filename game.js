@@ -69,6 +69,35 @@
       special: { name: 'Mountain Quake', cooldown: 9, multiplier: 2.5, radius: 88, color: '#d2ad71' }
     }
   };
+  const heroSprites = {
+    aurel: {
+      colors: { H: '#a85638', S: '#f0be91', E: '#273542', C: '#3e7880', T: '#e8bd63', B: '#514239', O: '#283039' },
+      pixels: [
+        '....OOOO....', '...OHHHHO...', '..OHHHHHHO..', '..OHHTHHHO..',
+        '..OHSSSSHO..', '..OHSEESHO..', '...OSSSSO...', '...OCCCCO...',
+        '..OCCCTCCO..', '..OCCCTCCO..', '...OCCCOO...', '...OCCCOO...',
+        '...OBBBO....', '..OBBB..OO..', '..OBB...BO..', '.OOO.....OO.'
+      ]
+    },
+    mirelle: {
+      colors: { H: '#60946c', M: '#60946c', S: '#f0c5a1', E: '#30463b', C: '#83b978', T: '#d8d2a0', B: '#574636', O: '#283a35', W: '#d7e8ba' },
+      pixels: [
+        '....OOOO....', '...OMMMMO...', '..OMMMMMMOO.', '..OMMTMMMO..',
+        '..OMSSSSMO..', '..OMSEESMO..', '...OSSSSO...', '...OCCCCO...',
+        '..OCCCTCCO..', '..OCCWWCCO..', '...OCCWCO...', '...OCCWCO...',
+        '...OBBBO....', '..OBBB..OO..', '..OBB...BO..', '.OOO.....OO.'
+      ]
+    },
+    tovan: {
+      colors: { H: '#414653', D: '#414653', S: '#dcae88', E: '#292b35', C: '#657584', T: '#d49b58', B: '#403a39', O: '#292c36', R: '#927b59' },
+      pixels: [
+        '....OOOO....', '...ODDDDO...', '..ODDDDDDO..', '..ODDTTDDO..',
+        '..ODSSSSDO..', '..ODSEESDO..', '...OSSSSO...', '...OCCCCO...',
+        '..OCTCTCCO..', '..OCTCTCCO..', '...OCCCOO...', '...OCCCOO...',
+        '...OBBBO....', '..OBBB..OO..', '..OBB...BO..', '.OOO.....OO.'
+      ]
+    }
+  };
   const hills = [
     { x: 300, y: 220, radius: 35 },
     { x: 520, y: 365, radius: 35 },
@@ -92,6 +121,18 @@
     return unit.heroId ? heroesData[unit.heroId] : towersData[unit.type];
   }
 
+  function heroSpriteMarkup(heroId) {
+    const sprite = heroSprites[heroId];
+    const pixels = [];
+    sprite.pixels.forEach((row, y) => {
+      [...row].forEach((pixel, x) => {
+        const color = sprite.colors[pixel];
+        if (color) pixels.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>`);
+      });
+    });
+    return `<svg viewBox="0 0 12 16" aria-hidden="true" shape-rendering="crispEdges">${pixels.join('')}</svg>`;
+  }
+
   function renderHeroMenu() {
     ui.heroChoices.innerHTML = '';
     ui.overlayAction.disabled = !state.selectedHeroMenu;
@@ -100,7 +141,7 @@
       button.type = 'button';
       button.className = `hero-choice${state.selectedHeroMenu === id ? ' selected' : ''}`;
       button.setAttribute('aria-pressed', String(state.selectedHeroMenu === id));
-      button.innerHTML = `<span class="hero-avatar ${id}">${hero.mark}</span><strong>${hero.name}</strong><span class="hero-role">${hero.title}</span><small>${hero.role}<br>${hero.move}: ${hero.moveDescription}</small>`;
+      button.innerHTML = `<span class="hero-avatar ${id}">${heroSpriteMarkup(id)}</span><strong>${hero.name}</strong><span class="hero-role">${hero.title}</span><small>${hero.role}<br>${hero.move}: ${hero.moveDescription}</small>`;
       button.addEventListener('click', () => {
         state.selectedHeroMenu = id;
         ui.heroDetail.innerHTML = `<strong>${hero.move}:</strong> ${hero.moveDescription} <strong>· Upgrade 5:</strong> ${hero.upgrades[4].description}`;
@@ -168,7 +209,7 @@
       const nextUpgrade = data.upgrades[tower.upgradeCount];
       const cost = data.upgradeCosts[tower.upgradeCount];
       const special = maxed ? `<div class="hero-special"><strong>✦ ${data.special.name}</strong><span>${data.upgrades[4].description}</span></div>` : '';
-      ui.selection.innerHTML = `<div class="selected-tower-head"><span class="hero-avatar ${tower.heroId}">${data.mark}</span><span><strong>${data.name} · HERO</strong><small>${data.title} · ${tower.upgradeCount}/5 UPGRADES</small></span></div>
+      ui.selection.innerHTML = `<div class="selected-tower-head"><span class="hero-avatar ${tower.heroId}">${heroSpriteMarkup(tower.heroId)}</span><span><strong>${data.name} · HERO</strong><small>${data.title} · ${tower.upgradeCount}/5 UPGRADES</small></span></div>
         <div class="hero-move"><strong>${data.move}</strong><span>${data.moveDescription}</span></div>
         <div class="tower-stats"><span>Damage<strong>${Math.round(tower.damage)}</strong></span><span>Range<strong>${Math.round(tower.range + (tower.onHill ? tower.hillRangeBonus : 0))}</strong></span><span>Fire rate<strong>${(1 / tower.cooldown).toFixed(1)}/s</strong></span></div>
         ${nextUpgrade ? `<div class="hero-next-upgrade"><strong>UP NEXT · ${nextUpgrade.name}</strong><span>${nextUpgrade.description}</span></div>` : special}
@@ -406,7 +447,8 @@
       } else {
         state.projectiles.push({
           x: tower.x, y: tower.y, targetId: target.id, damage, speed: !isHero && tower.type === 'cannon' ? 280 : isHero ? 500 : 420,
-          color: data.color, slow: isHero ? tower.slow : tower.type === 'ice' ? .48 : 0,
+          color: data.color, heroId: isHero ? tower.heroId : null,
+          slow: isHero ? tower.slow : tower.type === 'ice' ? .48 : 0,
           slowDuration: isHero ? tower.slowDuration : 1.15,
           poisonDamage: isHero ? tower.poisonDamage : 0, poisonDuration: isHero ? tower.poisonDuration : 0,
           splash: !isHero && tower.type === 'cannon' ? 49 : 0,
@@ -414,6 +456,22 @@
         });
       }
     }
+  }
+
+  function drawHeroSprite(heroId, centerX, feetY, pixelSize) {
+    const sprite = heroSprites[heroId];
+    const width = sprite.pixels[0].length;
+    const left = Math.round(centerX - width * pixelSize / 2);
+    const top = Math.round(feetY - sprite.pixels.length * pixelSize);
+    sprite.pixels.forEach((row, y) => {
+      [...row].forEach((pixel, x) => {
+        const color = sprite.colors[pixel];
+        if (color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(left + x * pixelSize, top + y * pixelSize, pixelSize, pixelSize);
+        }
+      });
+    });
   }
 
   function fireHeroSpecial(hero, target) {
@@ -440,7 +498,7 @@
     }
     state.effects.push({
       x: center.x, y: center.y, radius: special.radius, life: .48, maxLife: .48,
-      color: special.color, label: special.name
+      color: special.color, label: special.name, kind: hero.heroId, sourceX: hero.x, sourceY: hero.y
     });
   }
 
@@ -676,27 +734,25 @@
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.fillStyle = '#28372977';
-    ctx.beginPath();
-    ctx.ellipse(tower.x, tower.y + 13, 20, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = selected ? '#f0d992' : tower.heroId ? '#4a5740' : '#655e47';
-    ctx.beginPath();
-    ctx.arc(tower.x, tower.y, tower.heroId ? 21 : 17, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = data.color;
-    ctx.beginPath();
-    ctx.arc(tower.x, tower.y, tower.heroId ? 16 : 12.5, 0, Math.PI * 2);
-    ctx.fill();
     if (tower.heroId) {
-      ctx.fillStyle = '#28302b';
-      ctx.font = '800 13px "Manrope", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(data.mark, tower.x, tower.y);
-      ctx.textAlign = 'start';
-      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#28372977';
+      ctx.beginPath();
+      ctx.ellipse(tower.x, tower.y + 19, 17, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawHeroSprite(tower.heroId, tower.x, tower.y - 2, 3);
     } else {
+      ctx.fillStyle = '#28372977';
+      ctx.beginPath();
+      ctx.ellipse(tower.x, tower.y + 13, 20, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = selected ? '#f0d992' : '#655e47';
+      ctx.beginPath();
+      ctx.arc(tower.x, tower.y, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = data.color;
+      ctx.beginPath();
+      ctx.arc(tower.x, tower.y, 12.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#23302d';
       ctx.beginPath();
       ctx.arc(tower.x, tower.y, 6, 0, Math.PI * 2);
@@ -772,11 +828,62 @@
   function drawEffects() {
     for (const effect of state.effects) {
       const progress = 1 - effect.life / effect.maxLife;
-      ctx.beginPath();
-      ctx.arc(effect.x, effect.y, effect.radius * (0.25 + progress), 0, Math.PI * 2);
-      ctx.strokeStyle = `${effect.color}${Math.round(180 * (1 - progress)).toString(16).padStart(2, '0')}`;
-      ctx.lineWidth = 3;
-      ctx.stroke();
+      const fade = 1 - progress;
+      if (effect.kind === 'aurel') {
+        ctx.globalAlpha = fade;
+        ctx.strokeStyle = effect.color;
+        ctx.lineWidth = 5 * fade + 1;
+        ctx.beginPath();
+        ctx.moveTo(effect.sourceX, effect.sourceY - 4);
+        ctx.lineTo(effect.x, effect.y);
+        ctx.stroke();
+        for (let i = 0; i < 8; i += 1) {
+          const angle = i * Math.PI / 4 + progress * 1.4;
+          const distance = effect.radius * (.45 + progress * .45);
+          ctx.fillStyle = i % 2 ? '#fff0bd' : effect.color;
+          ctx.fillRect(effect.x + Math.cos(angle) * distance - 2, effect.y + Math.sin(angle) * distance - 2, 4, 4);
+        }
+        ctx.globalAlpha = 1;
+      } else if (effect.kind === 'mirelle') {
+        ctx.globalAlpha = fade;
+        for (let i = 0; i < 10; i += 1) {
+          const angle = i * Math.PI * 2 / 10;
+          const distance = effect.radius * (.2 + progress * .72);
+          const x = effect.x + Math.cos(angle) * distance;
+          const y = effect.y + Math.sin(angle) * distance;
+          ctx.strokeStyle = effect.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(effect.x, effect.y);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.fillStyle = i % 2 ? '#d5edaa' : effect.color;
+          ctx.fillRect(x - 3, y - 3, 6, 6);
+        }
+        ctx.globalAlpha = 1;
+      } else if (effect.kind === 'tovan') {
+        ctx.globalAlpha = fade;
+        for (let ring = 0; ring < 3; ring += 1) {
+          ctx.strokeStyle = ring === 0 ? '#f1d89b' : effect.color;
+          ctx.lineWidth = ring === 0 ? 4 : 2;
+          ctx.beginPath();
+          ctx.ellipse(effect.x, effect.y, effect.radius * (.25 + progress * .7) + ring * 9, 8 + ring * 3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let i = 0; i < 8; i += 1) {
+          const angle = i * Math.PI / 4;
+          const distance = effect.radius * (.4 + progress * .5);
+          ctx.fillStyle = i % 2 ? '#857250' : '#d2ad71';
+          ctx.fillRect(effect.x + Math.cos(angle) * distance - 3, effect.y + Math.sin(angle) * distance - 3, 7, 7);
+        }
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.radius * (0.25 + progress), 0, Math.PI * 2);
+        ctx.strokeStyle = `${effect.color}${Math.round(180 * fade).toString(16).padStart(2, '0')}`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
     }
     for (const projectile of state.projectiles) {
       if (projectile.beam) {
@@ -790,12 +897,19 @@
         ctx.globalAlpha = 1;
       } else {
         ctx.fillStyle = projectile.color;
-        ctx.beginPath();
-        ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#f5e5bb99';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        if (projectile.heroId) {
+          const size = projectile.heroId === 'tovan' ? 8 : 6;
+          ctx.fillRect(Math.round(projectile.x - size / 2), Math.round(projectile.y - size / 2), size, size);
+          ctx.fillStyle = '#fff0bd';
+          ctx.fillRect(Math.round(projectile.x - 1), Math.round(projectile.y - 1), 2, 2);
+        } else {
+          ctx.beginPath();
+          ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#f5e5bb99';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
       }
     }
   }
