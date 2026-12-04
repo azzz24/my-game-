@@ -1266,28 +1266,80 @@
     ctx.ellipse(x, y + 6, 21, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // The curling tail sits behind the body and flickers independently.
-    ctx.fillStyle = '#692e27';
-    ctx.beginPath();
-    ctx.moveTo(x - 11, y - 6 + bob);
-    ctx.bezierCurveTo(x - 31, y - 5 + bob, x - 31 + tailWave, y - 26 + bob, x - 20 + tailWave, y - 35 + bob);
-    ctx.bezierCurveTo(x - 15 + tailWave, y - 26 + bob, x - 13, y - 19 + bob, x - 4, y - 17 + bob);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#e64b2d';
-    ctx.beginPath();
-    ctx.moveTo(x - 12, y - 9 + bob);
-    ctx.bezierCurveTo(x - 25, y - 8 + bob, x - 25 + tailWave, y - 24 + bob, x - 20 + tailWave, y - 30 + bob);
-    ctx.bezierCurveTo(x - 17 + tailWave, y - 22 + bob, x - 12, y - 20 + bob, x - 5, y - 17 + bob);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#ffc65e';
-    ctx.beginPath();
-    ctx.moveTo(x - 13, y - 12 + bob);
-    ctx.quadraticCurveTo(x - 22 + tailWave, y - 19 + bob, x - 19 + tailWave, y - 25 + bob);
-    ctx.quadraticCurveTo(x - 17, y - 20 + bob, x - 10, y - 17 + bob);
-    ctx.closePath();
-    ctx.fill();
+    // At evolution the single plume splits into three individually animated tails.
+    const drawTail = (index, endX, endY, sway) => {
+      const startX = x - 10;
+      const startY = y - 13 + bob + index * 2;
+      const attackSweep = tower.attackKind === 'special' ? attackStrength * 10 : 0;
+      const wave = tailWave * sway - attackSweep * (index - 1) * .28;
+      const tipX = x + endX + wave;
+      const tipY = y + endY + Math.sin(idlePhase * 1.8 + index * 1.9) * 2 + bob;
+      const spread = index - 1;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#542522';
+      ctx.lineWidth = evolved ? 8 : 10;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.bezierCurveTo(x - 26, startY - spread * 4, x - 30 + wave, tipY + 10, tipX, tipY);
+      ctx.stroke();
+      ctx.strokeStyle = '#d7462d';
+      ctx.lineWidth = evolved ? 5 : 6;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.bezierCurveTo(x - 24, startY - spread * 3, x - 27 + wave, tipY + 9, tipX, tipY);
+      ctx.stroke();
+      ctx.strokeStyle = '#ff9a3e';
+      ctx.lineWidth = evolved ? 2.5 : 3;
+      ctx.beginPath();
+      ctx.moveTo(startX + 1, startY - 1);
+      ctx.bezierCurveTo(x - 22, startY - spread * 2, x - 25 + wave, tipY + 8, tipX - 1, tipY);
+      ctx.stroke();
+
+      const flick = Math.sin(idlePhase * 3.2 + index * 2.1);
+      const flameSize = tower.attackKind === 'special'
+        ? 1.3 + attackStrength * 2.4
+        : evolved ? 1.5 : 1.2;
+      ctx.fillStyle = '#69231f';
+      ctx.beginPath();
+      ctx.moveTo(tipX - 5, tipY + 4);
+      ctx.quadraticCurveTo(tipX - 9, tipY - 1, tipX - 5, tipY - 7 - flick * flameSize);
+      ctx.quadraticCurveTo(tipX - 1, tipY - 4, tipX, tipY - 13 - flick * flameSize);
+      ctx.quadraticCurveTo(tipX + 3, tipY - 6, tipX + 7, tipY - 8 + flick * flameSize);
+      ctx.quadraticCurveTo(tipX + 9, tipY - 1, tipX + 5, tipY + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f4512c';
+      ctx.beginPath();
+      ctx.moveTo(tipX - 4, tipY + 3);
+      ctx.quadraticCurveTo(tipX - 7, tipY - 2, tipX - 3, tipY - 7 - flick * flameSize);
+      ctx.lineTo(tipX, tipY - 10 - flick * flameSize);
+      ctx.lineTo(tipX + 2, tipY - 4);
+      ctx.lineTo(tipX + 6, tipY - 6 + flick * flameSize);
+      ctx.quadraticCurveTo(tipX + 7, tipY, tipX + 4, tipY + 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffbd4f';
+      ctx.beginPath();
+      ctx.moveTo(tipX - 2, tipY + 2);
+      ctx.quadraticCurveTo(tipX - 4, tipY - 2, tipX, tipY - 7 - flick * flameSize);
+      ctx.quadraticCurveTo(tipX + 1, tipY - 2, tipX + 3, tipY - 4 + flick * flameSize);
+      ctx.quadraticCurveTo(tipX + 4, tipY, tipX + 2, tipY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff0a0';
+      ctx.fillRect(Math.round(tipX - 1), Math.round(tipY - 3 - flick), 3, 3);
+      ctx.fillStyle = '#fff6cb';
+      ctx.fillRect(Math.round(tipX), Math.round(tipY - 2 - flick), 1, 2);
+    };
+
+    if (evolved) {
+      drawTail(0, -42, -31, .75);
+      drawTail(1, -48, -13, 1);
+      drawTail(2, -38, -48, .9);
+    } else {
+      drawTail(1, -28, -34, 1);
+    }
 
     // Heavy pixel outline, separate ears, and broad fox-shouldered silhouette.
     ctx.fillStyle = '#482523';
@@ -1357,6 +1409,48 @@
     ctx.lineTo(x - 19, y - 17 + bob);
     ctx.closePath();
     ctx.fill();
+
+    if (evolved) {
+      // The evolved mantle echoes the three tails and frames the brighter chest.
+      ctx.fillStyle = '#9b382a';
+      ctx.beginPath();
+      ctx.moveTo(x - 18, y - 24 + bob);
+      ctx.lineTo(x - 25, y - 29 + bob);
+      ctx.lineTo(x - 22, y - 19 + bob);
+      ctx.lineTo(x - 27, y - 15 + bob);
+      ctx.lineTo(x - 18, y - 13 + bob);
+      ctx.lineTo(x - 14, y - 7 + bob);
+      ctx.lineTo(x - 9, y - 15 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f26632';
+      ctx.beginPath();
+      ctx.moveTo(x - 20, y - 24 + bob);
+      ctx.lineTo(x - 23, y - 26 + bob);
+      ctx.lineTo(x - 19, y - 17 + bob);
+      ctx.lineTo(x - 24, y - 15 + bob);
+      ctx.lineTo(x - 16, y - 14 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffe08a';
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y - 34 + bob);
+      ctx.lineTo(x + 6, y - 29 + bob);
+      ctx.lineTo(x + 11, y - 33 + bob);
+      ctx.lineTo(x + 13, y - 27 + bob);
+      ctx.lineTo(x + 19, y - 26 + bob);
+      ctx.lineTo(x + 14, y - 21 + bob);
+      ctx.lineTo(x + 6, y - 24 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#bc3e2b';
+      ctx.fillRect(x - 4, y - 35 + bob, 9, 3);
+      ctx.fillStyle = '#fff0a0';
+      ctx.fillRect(x + 2, y - 31 + bob, 3, 5);
+      ctx.fillStyle = '#ffae49';
+      ctx.fillRect(x - 13, y - 29 + bob, 3, 3);
+      ctx.fillRect(x - 17, y - 25 + bob, 2, 2);
+    }
 
     // Light chest blaze and shoulder markings give the fox a layered coat.
     ctx.fillStyle = '#ffbd62';
