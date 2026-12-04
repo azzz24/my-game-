@@ -398,7 +398,8 @@
             burnDamage: data.element === 'Fire' ? 4 : 0, burnDuration: data.element === 'Fire' ? 2 : 0,
             slow: data.element === 'Water' ? .28 : 0, slowDuration: data.element === 'Water' ? 1.3 : 0,
             poisonDamage: data.element === 'Wind' ? 3 : 0, poisonDuration: data.element === 'Wind' ? 2.5 : 0,
-            specialUnlocked: false, specialTimer: 0
+            specialUnlocked: false, specialTimer: 0, attackTimer: 0,
+            attackKind: null, aimX: 1, aimY: 0
         };
         state.towers.push(tower);
         state.selectedTower = tower.id;
@@ -478,19 +479,27 @@
       const data = getUnitData(tower);
       tower.timer -= dt;
       if (tower.specialUnlocked) tower.specialTimer -= dt;
+      tower.attackTimer = Math.max(0, (tower.attackTimer || 0) - dt);
       tower.waveBonus = tower.type === 'earth'
         ? Math.min(.2, Math.max(0, state.wave - tower.placedWave) * .04)
         : 0;
       const target = state.enemies.filter((enemy) => Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.range)
         .sort((a, b) => b.segment - a.segment || b.progress - a.progress)[0];
       if (!target) continue;
+      const aimLength = Math.hypot(target.x - tower.x, target.y - tower.y) || 1;
+      tower.aimX = (target.x - tower.x) / aimLength;
+      tower.aimY = (target.y - tower.y) / aimLength;
       if (tower.specialUnlocked && tower.specialTimer <= 0) {
+        tower.attackTimer = .52;
+        tower.attackKind = 'special';
         fireElementalSpecial(tower, target);
         tower.specialTimer = data.special.cooldown;
         continue;
       }
       if (tower.timer > 0) continue;
       tower.timer = tower.cooldown;
+      tower.attackTimer = .28;
+      tower.attackKind = 'attack';
       state.projectiles.push({
         x: tower.x, y: tower.y, previousX: tower.x, previousY: tower.y, targetId: target.id, damage: getTowerDamage(tower), speed: 440,
         color: data.color, element: tower.type, slow: tower.slow,
@@ -1019,11 +1028,91 @@
       ctx.stroke();
     }
     drawElementalTower(tower, selected);
+    drawTowerAttack(tower);
     if (tower.upgradeCount > 0) {
       ctx.fillStyle = '#f2d578';
       ctx.font = 'bold 9px "DM Sans", sans-serif';
       ctx.fillText(`★${tower.upgradeCount}`, tower.x + 13, tower.y - 13);
     }
+  }
+
+  function drawTowerAttack(tower) {
+    if (!tower.attackTimer) return;
+    const data = getUnitData(tower);
+    const duration = tower.attackKind === 'special' ? .52 : .28;
+    const progress = 1 - tower.attackTimer / duration;
+    const strength = Math.sin(progress * Math.PI);
+    const direction = Math.atan2(tower.aimY || 0, tower.aimX || 1);
+    const reach = tower.attackKind === 'special' ? 43 : 27;
+    ctx.save();
+    ctx.translate(tower.x + (tower.aimX || 1) * 13, tower.y - 17 + Math.sin(state.visualTime * 4.1 + tower.x * .07));
+    ctx.rotate(direction);
+    ctx.globalAlpha = strength * (tower.attackKind === 'special' ? .95 : .8);
+    ctx.lineCap = 'round';
+
+    if (tower.type === 'fire') {
+      ctx.fillStyle = '#ff9a43';
+      ctx.beginPath();
+      ctx.moveTo(1, -5);
+      ctx.lineTo(reach * (1 - progress * .25), 0);
+      ctx.lineTo(1, 5);
+      ctx.lineTo(7, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#ffe4a0';
+      ctx.lineWidth = tower.attackKind === 'special' ? 4 : 2;
+      ctx.beginPath();
+      ctx.moveTo(2, 0);
+      ctx.lineTo(reach * .72, 0);
+      ctx.stroke();
+    } else if (tower.type === 'water') {
+      ctx.strokeStyle = '#a8f4ed';
+      ctx.lineWidth = tower.attackKind === 'special' ? 4 : 2;
+      for (let i = 0; i < 3; i += 1) {
+        const distance = 9 + i * 10 + progress * 12;
+        ctx.beginPath();
+        ctx.arc(distance, (i - 1) * 5, Math.max(2, (1 - progress) * (tower.attackKind === 'special' ? 10 : 6)), -.8, .8);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#e5fff2';
+      ctx.fillRect(reach * (1 - progress * .3), -2, 4, 4);
+    } else if (tower.type === 'earth') {
+      ctx.strokeStyle = '#e6c58e';
+      ctx.lineWidth = tower.attackKind === 'special' ? 4 : 2;
+      ctx.beginPath();
+      ctx.moveTo(1, 4);
+      ctx.lineTo(reach * .38, -2);
+      ctx.lineTo(reach * .65, 3);
+      ctx.lineTo(reach, -3);
+      ctx.stroke();
+      ctx.fillStyle = '#b88e5d';
+      for (let i = 0; i < 3; i += 1) {
+        const distance = 8 + i * 11 + progress * 8;
+        ctx.fillRect(distance, (i % 2 ? -1 : 2) * (i + 1), 4, 3);
+      }
+    } else {
+      ctx.strokeStyle = '#d7f4aa';
+      ctx.lineWidth = tower.attackKind === 'special' ? 4 : 2;
+      for (let i = 0; i < 2; i += 1) {
+        const offset = (i ? 1 : -1) * (5 + progress * 4);
+        ctx.beginPath();
+        ctx.moveTo(0, offset);
+        ctx.quadraticCurveTo(reach * .42, offset * -1.7, reach, offset * .42);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#f0f8ca';
+      ctx.fillRect(reach * (1 - progress * .25), -2, 4, 4);
+    }
+
+    if (tower.attackKind === 'special') {
+      ctx.strokeStyle = data.special.color;
+      ctx.globalAlpha *= .7;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(reach * .55, 0, 7 + progress * 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawFarm(farm) {
@@ -1094,12 +1183,23 @@
     const x = Math.round(tower.x);
     const y = Math.round(tower.y);
     const evolved = tower.upgradeCount >= 3;
+    const attackStrength = Math.max(0, Math.min(1, (tower.attackTimer || 0) / (tower.attackKind === 'special' ? .52 : .28)));
+    const idlePhase = state.visualTime * 4.1 + x * .07;
+    const bob = Math.sin(idlePhase) * 1.8;
+    const recoil = attackStrength * 2.4;
     const left = x - 19;
     const top = y - 40;
     const pixel = (color, column, row, width = 1, height = 1) => {
       ctx.fillStyle = color;
       ctx.fillRect(left + column * 2, top + row * 2, width * 2, height * 2);
     };
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(idlePhase * .52) * .025 - (tower.aimY || 0) * attackStrength * .055);
+    ctx.translate(-x, -y);
+    ctx.translate(0, bob);
+    ctx.translate(-(tower.aimX ?? 1) * recoil, -(tower.aimY ?? 0) * recoil);
 
     ctx.fillStyle = '#171a1a99';
     ctx.fillRect(x - 15, y + 3, 30, 6);
@@ -1129,14 +1229,26 @@
       pixel('#fff0c8', 14, 7, 2, 2); pixel('#402522', 13, 8, 1, 2);
       pixel('#452827', 9, 10, 1, 2); pixel('#452827', 15, 10, 1, 2);
       pixel('#fff0c8', 10, 10, 1, 1); pixel('#fff0c8', 15, 10, 1, 1);
+      pixel('#f9b46b', 6, 8, 2, 2); pixel('#c94c35', 8, 14, 5, 1);
+      pixel('#ffd17c', 4, 7, 1, 2); pixel('#ffd17c', 15, 12, 2, 1);
+      pixel(attackStrength > .15 ? '#fff1be' : '#65352c', 13, 11, 3, 2);
       pixel('#f5c46e', 8, 17, 2, 1); pixel('#f5c46e', 14, 17, 2, 1);
+      pixel('#ffcf7e', 6, 16 + (Math.sin(idlePhase * 1.8) > 0 ? 1 : 0), 2, 1);
+      pixel('#ffcf7e', 16, 16 + (Math.sin(idlePhase * 1.8) < 0 ? 1 : 0), 2, 1);
       if (evolved) {
         pixel('#ffb344', 6, 0, 3, 3); pixel('#ffe38a', 7, 0, 1, 2);
         pixel('#ff9a38', 14, 0, 3, 3); pixel('#ffe38a', 15, 0, 1, 2);
         pixel('#ffcf63', 1, 11, 3, 2); pixel('#ff8c38', 0, 9, 2, 2);
         pixel('#ffcf63', 16, 13, 3, 2); pixel('#fff0a5', 17, 12, 2, 1);
         pixel('#fff1ad', 9, 9, 1, 1); pixel('#fff1ad', 15, 9, 1, 1);
+        pixel('#ffb344', 4, 14, 2, 3); pixel('#ffb344', 15, 15, 2, 2);
+        pixel('#fff1ad', 8, 7, 1, 1); pixel('#fff1ad', 15, 7, 1, 1);
       }
+      const ember = Math.sin(state.visualTime * 8 + x) * 2;
+      ctx.fillStyle = '#ffc66b';
+      ctx.fillRect(x + 25, y - 19 + ember, 3, 3);
+      ctx.fillStyle = '#f47843';
+      ctx.fillRect(x + 30, y - 26 - ember, 2, 2);
     } else if (tower.type === 'water') {
       pixel('#274959', 2, 7, 4, 4); pixel('#274959', 14, 7, 4, 4); pixel('#274959', 16, 9, 3, 3);
       pixel('#274959', 5, 5, 10, 10); pixel('#274959', 6, 12, 9, 6);
@@ -1148,13 +1260,26 @@
       pixel('#fff0d6', 7, 9, 2, 2); pixel('#fff0d6', 13, 9, 2, 2);
       pixel('#244454', 8, 9, 1, 2); pixel('#244454', 14, 9, 1, 2);
       pixel('#d5f5ec', 10, 13, 3, 1);
+      pixel('#d5f5ec', 6, 8, 1, 3); pixel('#d5f5ec', 15, 8, 1, 3);
+      pixel('#3989a5', 7, 14, 2, 2); pixel('#3989a5', 13, 14, 2, 2);
+      pixel('#a5e8ef', 7, 16 + (Math.sin(idlePhase * 1.6) > 0 ? 1 : 0), 3, 1);
+      pixel('#a5e8ef', 13, 16 + (Math.sin(idlePhase * 1.6) < 0 ? 1 : 0), 3, 1);
+      pixel('#fff4ca', 7, 8, 1, 1); pixel('#fff4ca', 13, 8, 1, 1);
+      pixel('#b8eef0', 5, 6, 2, 2); pixel('#b8eef0', 14, 6, 2, 2);
+      pixel(attackStrength > .15 ? '#effff1' : '#427b8c', 10, 11, 3, 2);
       if (evolved) {
         pixel('#69d7ed', 2, 3, 2, 4); pixel('#9deaf2', 1, 2, 2, 2); pixel('#69d7ed', 0, 5, 2, 2);
         pixel('#69d7ed', 16, 3, 2, 4); pixel('#9deaf2', 17, 2, 2, 2); pixel('#69d7ed', 18, 5, 2, 2);
         pixel('#b8f5f0', 8, 2, 2, 4); pixel('#e4fff0', 9, 0, 2, 4);
         pixel('#4baec3', 4, 14, 2, 3); pixel('#8ce8ec', 3, 13, 2, 2);
         pixel('#fff4ca', 7, 8, 2, 2); pixel('#fff4ca', 13, 8, 2, 2);
+        pixel('#d8fff1', 4, 6, 2, 2); pixel('#d8fff1', 15, 6, 2, 2);
+        pixel('#9be4e9', 8, 4, 2, 2); pixel('#9be4e9', 12, 4, 2, 2);
       }
+      const bubble = Math.sin(state.visualTime * 3.2 + x * .03) * 2;
+      ctx.fillStyle = '#b7f4ed';
+      ctx.fillRect(x - 25, y - 20 - bubble, 3, 3);
+      ctx.fillRect(x + 23, y - 31 + bubble, 2, 2);
     } else if (tower.type === 'earth') {
       pixel('#3c362d', 3, 7, 12, 8); pixel('#3c362d', 13, 8, 5, 5);
       pixel('#3c362d', 4, 13, 4, 5); pixel('#3c362d', 11, 13, 4, 5);
@@ -1164,7 +1289,12 @@
       pixel('#c9a16a', 14, 9, 3, 3); pixel('#e2bd82', 14, 10, 2, 1);
       pixel('#523c31', 8, 10, 1, 2); pixel('#523c31', 15, 10, 1, 1);
       pixel('#f4e3bd', 15, 9, 1, 1);
-      pixel('#78634d', 5, 16, 3, 2); pixel('#78634d', 12, 16, 3, 2);
+      pixel('#ddba7b', 6, 7, 2, 2); pixel('#ddba7b', 12, 11, 2, 2);
+      pixel('#6b513d', 7, 8, 1, 2); pixel('#6b513d', 13, 7, 1, 2);
+      pixel('#dfbd83', 9, 5, 3, 1); pixel('#826047', 5, 13, 3, 1);
+      pixel(attackStrength > .15 ? '#fff0bd' : '#49372f', 14, 10, 1, 1);
+      pixel('#78634d', 5, 16 + (Math.sin(idlePhase * 1.4) > 0 ? 1 : 0), 3, 2);
+      pixel('#78634d', 12, 16 + (Math.sin(idlePhase * 1.4) < 0 ? 1 : 0), 3, 2);
       if (evolved) {
         pixel('#b88a59', 6, 1, 3, 4); pixel('#e1bc7d', 7, 0, 2, 3);
         pixel('#b88a59', 12, 1, 3, 4); pixel('#e1bc7d', 13, 0, 2, 3);
@@ -1172,7 +1302,13 @@
         pixel('#d6b47a', 14, 6, 3, 3); pixel('#e8cd91', 16, 5, 2, 2);
         pixel('#e9cc8d', 8, 5, 2, 2); pixel('#e9cc8d', 11, 8, 2, 2);
         pixel('#ffe7a4', 15, 9, 1, 1);
+        pixel('#f0d99c', 4, 9, 2, 3); pixel('#f0d99c', 13, 6, 2, 2);
+        pixel('#a77f52', 7, 14, 2, 2); pixel('#a77f52', 12, 14, 2, 2);
       }
+      const stomp = attackStrength * 3;
+      ctx.fillStyle = '#b9946355';
+      ctx.fillRect(x - 19 - stomp, y + 7, 4, 2);
+      ctx.fillRect(x + 15 + stomp, y + 7, 4, 2);
     } else {
       pixel('#34483e', 5, 9, 9, 7); pixel('#34483e', 11, 7, 7, 7);
       pixel('#34483e', 5, 14, 4, 4); pixel('#34483e', 12, 13, 4, 5);
@@ -1181,15 +1317,26 @@
       pixel('#75b978', 6, 10, 7, 5); pixel('#9dde9a', 12, 8, 5, 5);
       pixel('#d0efad', 13, 9, 3, 3); pixel('#f0e9ce', 14, 9, 1, 1);
       pixel('#38523f', 15, 10, 1, 1); pixel('#38523f', 9, 11, 1, 2);
-      pixel('#e6dda9', 7, 16, 3, 2); pixel('#e6dda9', 13, 16, 3, 2);
+      pixel('#e6dda9', 7, 16 + (Math.sin(idlePhase * 1.9) > 0 ? 1 : 0), 3, 2);
+      pixel('#e6dda9', 13, 16 + (Math.sin(idlePhase * 1.9) < 0 ? 1 : 0), 3, 2);
       pixel('#d8e6a1', 3, 11, 3, 3);
+      pixel('#c8e99e', 6, 6, 2, 2); pixel('#c8e99e', 13, 5, 2, 2);
+      pixel('#eaf3c2', 14, 8, 1, 1); pixel('#eaf3c2', 16, 8, 1, 1);
+      pixel('#74b27a', 7, 13, 2, 2); pixel('#74b27a', 13, 13, 2, 2);
+      pixel(attackStrength > .15 ? '#fff3c6' : '#395840', 15, 10, 1, 1);
       if (evolved) {
         pixel('#c1eaa8', 1, 6, 3, 5); pixel('#e5f4b0', 0, 4, 2, 4);
         pixel('#c1eaa8', 16, 5, 3, 5); pixel('#e5f4b0', 18, 3, 2, 4);
         pixel('#a5e59d', 2, 9, 2, 5); pixel('#a5e59d', 17, 8, 2, 5);
         pixel('#c8f2ab', 7, 0, 3, 3); pixel('#e9f4b7', 8, 0, 2, 2);
         pixel('#d0efad', 12, 7, 2, 2); pixel('#d0efad', 15, 9, 2, 2);
+        pixel('#ecf6c1', 4, 7, 2, 2); pixel('#ecf6c1', 15, 6, 2, 2);
+        pixel('#a9df98', 7, 14, 2, 2); pixel('#a9df98', 13, 14, 2, 2);
       }
+      const earFlick = Math.sin(state.visualTime * 5 + x * .04) * 2;
+      ctx.fillStyle = '#d9efaa';
+      ctx.fillRect(x - 11, y - 36 + earFlick, 3, 5);
+      ctx.fillRect(x + 11, y - 40 - earFlick, 3, 5);
     }
 
     if (tower.specialUnlocked && tower.specialTimer <= 0) {
@@ -1200,6 +1347,7 @@
       ctx.fillRect(x + 19, y - 12, 3, 3);
       ctx.globalAlpha = 1;
     }
+    ctx.restore();
   }
 
   function drawEnemy(enemy) {
