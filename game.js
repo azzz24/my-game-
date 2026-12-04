@@ -69,9 +69,22 @@
         { name: 'Sky Rend', damageScale: 1.28, description: 'Attack damage +28%.' }
       ],
       special: { name: 'Cyclone Ring', cooldown: 5.4, multiplier: 1.5, radius: 68, color: '#a8edaa' }
+    },
+    farm: {
+      name: 'Sunseed Farm', element: 'Farm', icon: '♧', cost: 20, color: '#d8bd72',
+      description: 'Earns gold after every cleared wave · Max 3',
+      income: [5, 10, 16, 23, 31],
+      upgrades: [
+        { name: 'Seedling Beds', description: 'Adds crop beds and raises income to 10 gold per wave.' },
+        { name: 'Granary Silo', description: 'Builds a grain silo and raises income to 16 gold per wave.' },
+        { name: 'Windmill', description: 'Adds a windmill and raises income to 23 gold per wave.' },
+        { name: 'Golden Harvest', description: 'Adds a golden roof and raises income to 31 gold per wave.' }
+      ]
     }
   };
   const towerUpgradeCosts = [35, 50, 70, 95, 125];
+  const farmUpgradeCosts = [25, 40, 60, 85];
+  const maxFarms = 3;
   const path = [
     { x: -28, y: 120 }, { x: 180, y: 120 }, { x: 180, y: 300 },
     { x: 390, y: 300 }, { x: 390, y: 140 }, { x: 630, y: 140 },
@@ -141,6 +154,7 @@
   }
 
   function getTowerDamage(tower) {
+    if (tower.type === 'farm') return 0;
     const waveBonus = tower.type === 'earth'
       ? Math.min(.2, Math.max(0, state.wave - tower.placedWave) * .04)
       : 0;
@@ -150,13 +164,21 @@
   function renderShop() {
     ui.shop.innerHTML = '';
     Object.entries(towersData).forEach(([type, tower]) => {
+      const farmCount = state.towers.filter((item) => item.type === 'farm').length;
+      const farmLimitReached = type === 'farm' && farmCount >= maxFarms;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `tower-card${state.selectedBuild === type ? ' selected' : ''}${state.coins < tower.cost ? ' unaffordable' : ''}`;
-      button.setAttribute('aria-label', `Select ${tower.element} tower, costs ${tower.cost} coins`);
-      button.innerHTML = `<span class="tower-art ${type}">${tower.icon}</span><span class="tower-card-copy"><strong>${tower.element} · ${tower.name}</strong><small>${tower.description}</small></span><span class="tower-price">◈ ${tower.cost}</span>`;
+      button.className = `tower-card${state.selectedBuild === type ? ' selected' : ''}${state.coins < tower.cost || farmLimitReached ? ' unaffordable' : ''}`;
+      button.setAttribute('aria-label', type === 'farm'
+        ? `Select farm, costs ${tower.cost} gold, ${farmCount} of ${maxFarms} placed`
+        : `Select ${tower.element} tower, costs ${tower.cost} coins`);
+      button.innerHTML = `<span class="tower-art ${type}">${tower.icon}</span><span class="tower-card-copy"><strong>${tower.element} · ${tower.name}</strong><small>${tower.description}</small></span><span class="tower-price">${farmLimitReached ? 'MAX 3' : `◈ ${tower.cost}`}</span>`;
       button.addEventListener('click', () => {
         if (state.gameOver) return;
+        if (farmLimitReached) {
+          showToast(`You can place up to ${maxFarms} farms.`);
+          return;
+        }
         if (state.coins < tower.cost) {
           showToast(`Need ${tower.cost - state.coins} more gold for ${tower.element}.`);
           return;
@@ -183,7 +205,19 @@
     const data = getUnitData(tower);
     const maxed = tower.upgradeCount >= data.upgrades.length;
     const nextUpgrade = data.upgrades[tower.upgradeCount];
-    const upgradeCost = towerUpgradeCosts[tower.upgradeCount];
+    const isFarm = tower.type === 'farm';
+    const upgradeCost = isFarm ? farmUpgradeCosts[tower.upgradeCount] : towerUpgradeCosts[tower.upgradeCount];
+    if (isFarm) {
+      const income = data.income[tower.upgradeCount];
+      ui.selection.innerHTML = `<div class="selected-tower-head"><span class="tower-art farm">${data.icon}</span><span><strong>${data.element} · ${data.name}</strong><small>UPGRADE ${tower.upgradeCount}/4 · ${income} GOLD PER WAVE</small></span></div>
+        <div class="element-detail passive-detail"><strong>HARVEST INCOME</strong><span>Earns ${income} gold when each wave is cleared. ${state.towers.filter((item) => item.type === 'farm').length}/${maxFarms} farms placed.</span></div>
+        <div class="element-detail next-upgrade"><strong>${maxed ? 'GOLDEN HARVEST COMPLETE' : `NEXT: ${nextUpgrade.name}`}</strong><span>${maxed ? 'This farm has reached its full income and appearance.' : nextUpgrade.description}</span></div>
+        <button class="upgrade-button" type="button" ${maxed || state.coins < upgradeCost ? 'disabled' : ''}><span>${maxed ? 'ALL UPGRADES COMPLETE' : `⬆ UPGRADE ${tower.upgradeCount + 1}/4`}</span><span>${maxed ? '★' : `◈ ${upgradeCost}`}</span></button>
+        <button class="sell-button" type="button">Sell farm · +${Math.floor(data.cost * .6)} ◈</button>`;
+      ui.selection.querySelector('.upgrade-button').addEventListener('click', upgradeSelected);
+      ui.selection.querySelector('.sell-button').addEventListener('click', sellSelected);
+      return;
+    }
     const specialInfo = tower.specialUnlocked
       ? `<div class="element-detail special-detail"><strong>✦ ${data.special.name} · AOE ${data.special.radius}px</strong><span>${tower.specialTimer > 0 ? `Next burst in ${tower.specialTimer.toFixed(1)}s` : 'Special attack charged and ready.'}</span></div>`
       : `<div class="element-detail next-upgrade"><strong>UPGRADE ${tower.upgradeCount + 1}${tower.upgradeCount === 1 ? ' · NEW ATTACK' : ''}: ${nextUpgrade.name}</strong><span>${nextUpgrade.description}</span></div>`;
@@ -204,7 +238,8 @@
     ui.coins.textContent = state.coins;
     ui.lives.textContent = state.lives;
     ui.wave.textContent = state.wave;
-    ui.towerCount.textContent = `${state.towers.length} BUILT`;
+    const farmCount = state.towers.filter((tower) => tower.type === 'farm').length;
+    ui.towerCount.textContent = `${state.towers.length} BUILT · ${farmCount}/${maxFarms} FARMS`;
     renderShop();
     renderSelection();
     ui.start.disabled = state.active || state.gameOver || state.paused;
@@ -276,29 +311,31 @@
   function upgradeSelected() {
     const tower = state.towers.find((item) => item.id === state.selectedTower);
     if (!tower) return;
-    if (tower.upgradeCount >= towersData[tower.type].upgrades.length) return;
     const data = towersData[tower.type];
+    if (tower.upgradeCount >= data.upgrades.length) return;
     const upgrade = data.upgrades[tower.upgradeCount];
-    const cost = towerUpgradeCosts[tower.upgradeCount];
+    const cost = tower.type === 'farm' ? farmUpgradeCosts[tower.upgradeCount] : towerUpgradeCosts[tower.upgradeCount];
     if (state.coins < cost) {
-      showToast(`Need ${cost - state.coins} more gold to upgrade this tower.`);
+      showToast(`Need ${cost - state.coins} more gold to upgrade this unit.`);
       return;
     }
     state.coins -= cost;
     tower.upgradeCount += 1;
-    if (upgrade.damageScale) tower.damage *= upgrade.damageScale;
-    if (upgrade.rangeAdd) tower.range += upgrade.rangeAdd;
-    if (upgrade.cooldownScale) tower.cooldown *= upgrade.cooldownScale;
-    if (upgrade.burnScale) tower.burnDamage *= upgrade.burnScale;
-    if (upgrade.slowAdd) tower.slow = Math.min(.78, tower.slow + upgrade.slowAdd);
-    if (upgrade.slowDurationAdd) tower.slowDuration += upgrade.slowDurationAdd;
-    if (upgrade.poisonScale) tower.poisonDamage *= upgrade.poisonScale;
-    if (upgrade.special) {
-      tower.specialUnlocked = true;
-      tower.specialTimer = .7;
+    if (tower.type !== 'farm') {
+      if (upgrade.damageScale) tower.damage *= upgrade.damageScale;
+      if (upgrade.rangeAdd) tower.range += upgrade.rangeAdd;
+      if (upgrade.cooldownScale) tower.cooldown *= upgrade.cooldownScale;
+      if (upgrade.burnScale) tower.burnDamage *= upgrade.burnScale;
+      if (upgrade.slowAdd) tower.slow = Math.min(.78, tower.slow + upgrade.slowAdd);
+      if (upgrade.slowDurationAdd) tower.slowDuration += upgrade.slowDurationAdd;
+      if (upgrade.poisonScale) tower.poisonDamage *= upgrade.poisonScale;
+      if (upgrade.special) {
+        tower.specialUnlocked = true;
+        tower.specialTimer = .7;
+      }
     }
     refreshUI();
-    showToast(`${data.element} upgrade ${tower.upgradeCount}/5 · ${upgrade.name}`, 'success');
+    showToast(`${data.element} upgrade ${tower.upgradeCount}/${data.upgrades.length} · ${upgrade.name}`, 'success');
   }
 
   function sellSelected() {
@@ -336,7 +373,14 @@
   function onCanvasClick(event) {
     const point = worldPoint(event);
     if (state.selectedBuild && !state.gameOver) {
-      const data = towersData[state.selectedBuild];
+      const selectedType = state.selectedBuild;
+      const data = towersData[selectedType];
+      if (selectedType === 'farm' && state.towers.filter((tower) => tower.type === 'farm').length >= maxFarms) {
+        showToast(`You can place up to ${maxFarms} farms.`);
+        state.selectedBuild = null;
+        renderShop();
+        return;
+      }
       if (state.coins < data.cost) {
         showToast(`Need ${data.cost - state.coins} more gold for ${data.element}.`);
         return;
@@ -348,7 +392,7 @@
       if (state.coins >= data.cost) {
         state.coins -= data.cost;
         const tower = {
-          id: `${Date.now()}-${Math.random()}`, type: state.selectedBuild, x: point.x, y: point.y,
+          id: `${Date.now()}-${Math.random()}`, type: selectedType, x: point.x, y: point.y,
             damage: data.damage, range: data.range, cooldown: data.cooldown, timer: .2,
             upgradeCount: 0, placedWave: state.wave, waveBonus: 0,
             burnDamage: data.element === 'Fire' ? 4 : 0, burnDuration: data.element === 'Fire' ? 2 : 0,
@@ -363,11 +407,13 @@
         ui.placementHint.classList.add('hidden');
         canvas.style.cursor = 'default';
         refreshUI();
-        showToast(`${data.element} tower placed · press U to upgrade`, 'success');
+        showToast(selectedType === 'farm'
+          ? 'Sunseed Farm placed · earns gold after cleared waves'
+          : `${data.element} tower placed · press U to upgrade`, 'success');
       }
       return;
     }
-    const clickedTower = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - point.x, tower.y - point.y) < 20);
+    const clickedTower = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - point.x, tower.y - point.y) < (tower.type === 'farm' ? 29 : 20));
     state.selectedTower = clickedTower ? clickedTower.id : null;
     refreshUI();
   }
@@ -428,6 +474,7 @@
 
   function updateTowers(dt) {
     for (const tower of state.towers) {
+      if (tower.type === 'farm') continue;
       const data = getUnitData(tower);
       tower.timer -= dt;
       if (tower.specialUnlocked) tower.specialTimer -= dt;
@@ -567,10 +614,14 @@
       updateProjectiles(dt);
       if (state.active && !state.spawnQueue.length && !state.enemies.length) {
         state.active = false;
-        state.coins += 15 + state.wave * 2;
+        const farmIncome = state.towers
+          .filter((tower) => tower.type === 'farm')
+          .reduce((total, farm) => total + towersData.farm.income[farm.upgradeCount], 0);
+        const waveReward = 15 + state.wave * 2;
+        state.coins += waveReward + farmIncome;
         state.breakTimer = 5;
         refreshUI();
-        showToast(`WAVE ${state.wave} CLEARED · +${15 + state.wave * 2} GOLD`, 'success');
+        showToast(`WAVE ${state.wave} CLEARED · +${waveReward + farmIncome} GOLD${farmIncome ? ` · FARMS +${farmIncome}` : ''}`, 'success');
       }
     } else if (state.wave && state.breakTimer > 0) {
       state.breakTimer = Math.max(0, state.breakTimer - dt);
@@ -933,6 +984,22 @@
     const data = getUnitData(tower);
     const selected = tower.id === state.selectedTower;
     const hovered = state.hoverTower === tower.id;
+    if (tower.type === 'farm') {
+      if (selected || hovered) {
+        ctx.strokeStyle = '#e8d18cbb';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tower.x, tower.y, 27, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      drawFarm(tower);
+      if (tower.upgradeCount > 0) {
+        ctx.fillStyle = '#f2d578';
+        ctx.font = 'bold 9px "DM Sans", sans-serif';
+        ctx.fillText(`★${tower.upgradeCount}`, tower.x + 18, tower.y - 17);
+      }
+      return;
+    }
     if (selected || hovered) {
       ctx.beginPath();
       ctx.arc(tower.x, tower.y, tower.range, 0, Math.PI * 2);
@@ -963,6 +1030,69 @@
       ctx.fillStyle = '#f2d578';
       ctx.font = 'bold 9px "DM Sans", sans-serif';
       ctx.fillText(`★${tower.upgradeCount}`, tower.x + 13, tower.y - 13);
+    }
+  }
+
+  function drawFarm(farm) {
+    const x = Math.round(farm.x);
+    const y = Math.round(farm.y);
+    const level = farm.upgradeCount;
+    ctx.fillStyle = '#28372977';
+    ctx.fillRect(x - 21, y + 13, 42, 6);
+    ctx.fillStyle = '#564a35';
+    ctx.fillRect(x - 20, y + 7, 40, 7);
+    ctx.fillStyle = '#8d7145';
+    ctx.fillRect(x - 17, y + 4, 34, 5);
+    ctx.fillStyle = level >= 4 ? '#f0ce65' : '#b99b5b';
+    ctx.fillRect(x - 17, y - 13, 34, 4);
+    ctx.fillStyle = '#e2c17a';
+    ctx.fillRect(x - 13, y - 10, 26, 15);
+    ctx.fillStyle = '#5c4331';
+    ctx.fillRect(x - 16, y - 16, 32, 6);
+    ctx.fillRect(x - 12, y - 20, 24, 4);
+    ctx.fillStyle = '#4d382d';
+    ctx.fillRect(x - 3, y - 4, 7, 9);
+    ctx.fillStyle = '#9b6840';
+    ctx.fillRect(x + 5, y - 8, 5, 6);
+    for (let row = 0; row < 2; row += 1) {
+      ctx.fillStyle = level >= 4 ? '#e6bc50' : '#76a35c';
+      ctx.fillRect(x - 19, y + row * 5, 9, 3);
+      ctx.fillRect(x + 10, y + row * 5, 9, 3);
+      ctx.fillStyle = '#3e5a3c';
+      ctx.fillRect(x - 7, y + row * 5, 14, 3);
+    }
+    if (level >= 1) {
+      ctx.fillStyle = '#92b65e';
+      ctx.fillRect(x - 18, y + 12, 12, 3);
+      ctx.fillRect(x + 7, y + 12, 12, 3);
+      ctx.fillStyle = '#d7c68a';
+      ctx.fillRect(x - 1, y - 23, 3, 5);
+    }
+    if (level >= 2) {
+      ctx.fillStyle = '#9b7447';
+      ctx.fillRect(x + 17, y - 6, 8, 15);
+      ctx.fillStyle = '#c99c5a';
+      ctx.fillRect(x + 15, y - 9, 12, 4);
+      ctx.fillStyle = '#e9ca82';
+      ctx.fillRect(x + 19, y - 2, 4, 7);
+    }
+    if (level >= 3) {
+      const blade = Math.sin(state.visualTime * 2.2 + farm.x) * 2;
+      ctx.fillStyle = '#7b6241';
+      ctx.fillRect(x - 21, y - 27, 3, 18);
+      ctx.fillStyle = '#e4d39b';
+      ctx.fillRect(x - 29, y - 29 + blade, 10, 3);
+      ctx.fillRect(x - 23, y - 35, 3, 10);
+      ctx.fillRect(x - 16, y - 28 - blade, 9, 3);
+      ctx.fillRect(x - 23, y - 26, 3, 9);
+    }
+    if (level >= 4) {
+      ctx.fillStyle = '#f5dc8c';
+      ctx.fillRect(x - 9, y - 20, 18, 3);
+      ctx.fillRect(x - 7, y - 22, 14, 3);
+      ctx.fillStyle = '#fff1b0';
+      ctx.fillRect(x - 2, y - 15, 4, 3);
+      ctx.fillRect(x + 23, y - 14, 3, 3);
     }
   }
 
@@ -1213,17 +1343,24 @@
   function drawPlacementPreview() {
     if (!state.selectedBuild) return;
     const data = towersData[state.selectedBuild];
-    const valid = canPlace(state.mouse.x, state.mouse.y) && state.coins >= data.cost;
-    ctx.beginPath();
-    ctx.arc(state.mouse.x, state.mouse.y, data.range, 0, Math.PI * 2);
-    ctx.fillStyle = valid ? '#d9efb424' : '#ee91842b';
-    ctx.fill();
-    ctx.strokeStyle = valid ? '#e3f2c080' : '#ed8e7c99';
-    ctx.setLineDash([5, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    const farmLimitReached = state.selectedBuild === 'farm' && state.towers.filter((tower) => tower.type === 'farm').length >= maxFarms;
+    const valid = canPlace(state.mouse.x, state.mouse.y) && state.coins >= data.cost && !farmLimitReached;
+    if (data.range) {
+      ctx.beginPath();
+      ctx.arc(state.mouse.x, state.mouse.y, data.range, 0, Math.PI * 2);
+      ctx.fillStyle = valid ? '#d9efb424' : '#ee91842b';
+      ctx.fill();
+      ctx.strokeStyle = valid ? '#e3f2c080' : '#ed8e7c99';
+      ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.globalAlpha = .85;
-    drawElementalTower({ type: state.selectedBuild, x: state.mouse.x, y: state.mouse.y, specialUnlocked: false }, false);
+    if (state.selectedBuild === 'farm') {
+      drawFarm({ x: state.mouse.x, y: state.mouse.y, upgradeCount: 0 });
+    } else {
+      drawElementalTower({ type: state.selectedBuild, x: state.mouse.x, y: state.mouse.y, specialUnlocked: false }, false);
+    }
     ctx.globalAlpha = 1;
     if (!valid) {
       ctx.strokeStyle = '#ff9584';
@@ -1273,7 +1410,7 @@
   canvas.addEventListener('click', onCanvasClick);
   canvas.addEventListener('mousemove', (event) => {
     state.mouse = worldPoint(event);
-    const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < 20);
+    const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < (tower.type === 'farm' ? 29 : 20));
     const enemy = [...state.enemies].reverse().find((item) => Math.hypot(item.x - state.mouse.x, item.y - state.mouse.y) < item.radius + 6);
     state.hoverTower = found ? found.id : null;
     state.hoverEnemy = enemy ? enemy.id : null;
@@ -1338,7 +1475,7 @@
       upgradeSelected();
       return;
     }
-    if (/^[1-4]$/.test(event.key)) {
+    if (/^[1-5]$/.test(event.key)) {
       const card = ui.shop.children[Number(event.key) - 1];
       card?.click();
     }

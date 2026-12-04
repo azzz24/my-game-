@@ -52,6 +52,7 @@ h1, h2, p { margin-top: 0; }
 .tower-card.selected { border-color: #a0c678; background: #29372f; box-shadow: inset 0 0 0 1px #56704d; }
 .tower-art { width: 36px; height: 36px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 9px; background: #344435; font-size: 19px; }
 .tower-art.fire { color: #ff9a61; background: #49332c; }.tower-art.water { color: #78d5ed; background: #293f49; }.tower-art.earth { color: #d6b17b; background: #463d32; }.tower-art.wind { color: #a8e7a5; background: #30443a; }
+.tower-art.farm { color: #e8cf82; background: #484332; }
 .tower-card-copy { flex: 1; min-width: 0; }
 .tower-card-copy strong, .tower-card-copy small { display: block; }
 .tower-card-copy strong { font: 700 11px 'Manrope', sans-serif; }
