@@ -17,3 +17,5 @@ Open `index.html` in a modern web browser, or serve this directory with any stat
 - Select a built tower to see its range and upgrade or sell it.
 - Start a wave and keep raiders from reaching the gate. Waves grow in size and strength, and a warlord appears every fifth wave.
 - Use pause and restart in the top-right corner. You earn gold for defeating enemies and a bonus after each cleared wave.
+- Use `1`–`4` to select an element, `Space` to start the next wave, `F` to toggle 1×/2× speed, `P` to pause, `U` to upgrade the selected tower, and `Esc` or right-click to cancel placement.
+- Hover enemies to inspect their health. Watch for hit sparks, floating damage/reward numbers, status markers, and charged-special glows.

@@ -10,6 +10,7 @@
     pause: $('#pause-button'), restart: $('#restart-button'), overlay: $('#game-overlay'),
     overlayTitle: $('#overlay-title'), overlayMessage: $('#overlay-message'),
     overlayEyebrow: $('#overlay-eyebrow'), gameOverAction: $('#game-over-action'),
+    speed: $('#speed-button'), toast: $('#game-toast'),
     placementHint: $('#placement-hint'), battleStatus: $('#battle-status'),
     waveBadge: $('#wave-badge'), waveTitle: $('#wave-title'), waveSubtitle: $('#wave-subtitle'),
     nextWaveNumber: $('#next-wave-number'), nextWaveThreat: $('#next-wave-threat'),
@@ -78,12 +79,62 @@
     { x: 1030, y: 250 }
   ];
   const state = {
-    coins: 150, lives: 20, wave: 0, towers: [], enemies: [], projectiles: [], effects: [],
+    coins: 150, lives: 20, wave: 0, towers: [], enemies: [], projectiles: [], effects: [], particles: [], combatText: [],
     selectedBuild: null, selectedTower: null, mouse: { x: -100, y: -100 },
     active: false, paused: false, gameOver: false,
     spawnQueue: [], spawnTimer: 0, breakTimer: 0,
-    lastTime: 0, nextEnemyId: 0, hoverTower: null, uiTimer: 0, visualTime: 0
+    lastTime: 0, nextEnemyId: 0, hoverTower: null, hoverEnemy: null, uiTimer: 0,
+    visualTime: 0, speed: 1, toastTimer: 0, shake: 0
   };
+
+  function showToast(message, kind = 'warning') {
+    ui.toast.textContent = message;
+    ui.toast.className = `game-toast ${kind}`;
+    state.toastTimer = 1.8;
+  }
+
+  function drawHeatHaze() {
+    const shimmer = Math.sin(state.visualTime * 2.2);
+    const hazeSources = [[83, 309, 48], [293, 492, 52], [520, 522, 43], [928, 356, 49], [921, 548, 62]];
+    for (const [x, y, radius] of hazeSources) {
+      if (isNearPath(x, y, 65)) continue;
+      ctx.globalAlpha = .06 + (Math.sin(state.visualTime * 1.7 + x) + 1) * .025;
+      const gradient = ctx.createRadialGradient(x, y, 2, x, y, radius * 1.8);
+      gradient.addColorStop(0, '#ff7042');
+      gradient.addColorStop(1, '#ff704200');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x + shimmer * 2, y, radius * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function hideToast() {
+    ui.toast.classList.add('hidden');
+    state.toastTimer = 0;
+  }
+
+  function addParticles(x, y, color, count = 7, strength = 1) {
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (35 + Math.random() * 110) * strength;
+      state.particles.push({
+        x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 16,
+        gravity: 42, life: .24 + Math.random() * .28, maxLife: .52,
+        size: 2 + Math.random() * 3, color, square: true
+      });
+    }
+    if (state.particles.length > 260) state.particles.splice(0, state.particles.length - 260);
+  }
+
+  function addCombatText(x, y, text, color, strong = false) {
+    state.combatText.push({
+      x, y, text, color, life: .72, maxLife: .72, vy: strong ? -34 : -24,
+      strong
+    });
+    if (state.combatText.length > 44) state.combatText.shift();
+  }
 
   function getUnitData(unit) {
     return towersData[unit.type];
@@ -105,13 +156,19 @@
       button.setAttribute('aria-label', `Select ${tower.element} tower, costs ${tower.cost} coins`);
       button.innerHTML = `<span class="tower-art ${type}">${tower.icon}</span><span class="tower-card-copy"><strong>${tower.element} · ${tower.name}</strong><small>${tower.description}</small></span><span class="tower-price">◈ ${tower.cost}</span>`;
       button.addEventListener('click', () => {
-        if (state.coins < tower.cost || state.gameOver) return;
+        if (state.gameOver) return;
+        if (state.coins < tower.cost) {
+          showToast(`Need ${tower.cost - state.coins} more gold for ${tower.element}.`);
+          return;
+        }
         state.selectedBuild = state.selectedBuild === type ? null : type;
         state.selectedTower = null;
         renderShop();
         renderSelection();
         ui.placementHint.classList.toggle('hidden', !state.selectedBuild);
         canvas.style.cursor = state.selectedBuild ? 'crosshair' : 'default';
+        if (state.selectedBuild) showToast(`${tower.element} selected · click open ground · Esc to cancel`, 'success');
+        else hideToast();
       });
       ui.shop.append(button);
     });
@@ -128,7 +185,7 @@
     const nextUpgrade = data.upgrades[tower.upgradeCount];
     const upgradeCost = towerUpgradeCosts[tower.upgradeCount];
     const specialInfo = tower.specialUnlocked
-      ? `<div class="element-detail special-detail"><strong>✦ ${data.special.name} · AOE ${data.special.radius}px</strong><span>${nextUpgrade ? 'Automatic splash attack is ready to charge.' : 'Elemental splash attack unlocked at upgrade 3.'}</span></div>`
+      ? `<div class="element-detail special-detail"><strong>✦ ${data.special.name} · AOE ${data.special.radius}px</strong><span>${tower.specialTimer > 0 ? `Next burst in ${tower.specialTimer.toFixed(1)}s` : 'Special attack charged and ready.'}</span></div>`
       : `<div class="element-detail next-upgrade"><strong>UPGRADE ${tower.upgradeCount + 1}${tower.upgradeCount === 1 ? ' · NEW ATTACK' : ''}: ${nextUpgrade.name}</strong><span>${nextUpgrade.description}</span></div>`;
     const passiveValue = tower.type === 'earth'
       ? `${Math.round(tower.waveBonus * 100)}% wave bonus · max 20%`
@@ -154,6 +211,9 @@
     ui.start.innerHTML = state.wave === 0 ? 'START WAVE <span>→</span>' : 'START NEXT WAVE <span>→</span>';
     ui.pause.textContent = state.paused ? '▶' : 'Ⅱ';
     ui.pause.setAttribute('aria-label', state.paused ? 'Resume game' : 'Pause game');
+    ui.speed.textContent = `${state.speed}×`;
+    ui.speed.setAttribute('aria-label', `Game speed ${state.speed}x`);
+    ui.speed.classList.toggle('active', state.speed > 1);
     ui.battleStatus.textContent = state.paused ? 'BATTLE PAUSED' : state.active ? `WAVE ${state.wave} IN PROGRESS` : state.gameOver ? 'THE KEEP HAS FALLEN' : 'YOUR REALM IS QUIET';
     updateWaveIntel();
   }
@@ -167,7 +227,10 @@
     ui.threatBars.forEach((bar, index) => bar.classList.toggle('active', index < threat));
     ui.waveBadge.textContent = state.wave ? `W${state.wave}` : '—';
     ui.waveTitle.textContent = state.active ? `Wave ${state.wave} is underway` : state.wave ? `Wave ${state.wave} cleared` : 'Ready for the first wave';
-    ui.waveSubtitle.textContent = state.active ? `${state.spawnQueue.length + state.enemies.length} enemies remain on the field.` : state.wave ? 'Your defences held. Take a moment to prepare.' : 'The trail is clear. Prepare your defences.';
+    ui.waveSubtitle.textContent = state.active
+      ? `${state.spawnQueue.length + state.enemies.length} enemies remain on the field.`
+      : state.breakTimer > 0 ? `Next wave begins in ${Math.ceil(state.breakTimer)}s · you can start early.`
+        : state.wave ? 'Your defences held. Take a moment to prepare.' : 'The trail is clear. Prepare your defences.';
   }
 
   function startWave() {
@@ -175,6 +238,7 @@
     state.wave += 1;
     state.active = true;
     state.breakTimer = 0;
+    state.shake = Math.max(state.shake, .16);
     const count = 5 + state.wave * 2;
     const waveScale = 1 + (state.wave - 1) * .16;
     state.spawnQueue = [];
@@ -187,6 +251,7 @@
     }
     state.spawnTimer = .2;
     refreshUI();
+    showToast(state.wave % 5 === 0 ? `WAVE ${state.wave} · BOSS INCOMING` : `WAVE ${state.wave} · HOLD THE CALDERA`, 'warning');
   }
 
   const enemyData = {
@@ -215,7 +280,10 @@
     const data = towersData[tower.type];
     const upgrade = data.upgrades[tower.upgradeCount];
     const cost = towerUpgradeCosts[tower.upgradeCount];
-    if (state.coins < cost) return;
+    if (state.coins < cost) {
+      showToast(`Need ${cost - state.coins} more gold to upgrade this tower.`);
+      return;
+    }
     state.coins -= cost;
     tower.upgradeCount += 1;
     if (upgrade.damageScale) tower.damage *= upgrade.damageScale;
@@ -230,15 +298,18 @@
       tower.specialTimer = .7;
     }
     refreshUI();
+    showToast(`${data.element} upgrade ${tower.upgradeCount}/5 · ${upgrade.name}`, 'success');
   }
 
   function sellSelected() {
     const index = state.towers.findIndex((tower) => tower.id === state.selectedTower);
     if (index < 0) return;
-    state.coins += Math.floor(towersData[state.towers[index].type].cost * .6);
+    const refund = Math.floor(towersData[state.towers[index].type].cost * .6);
+    state.coins += refund;
     state.towers.splice(index, 1);
     state.selectedTower = null;
     refreshUI();
+    showToast(`Tower sold · +${refund} gold`, 'success');
   }
 
   function worldPoint(event) {
@@ -266,7 +337,15 @@
     const point = worldPoint(event);
     if (state.selectedBuild && !state.gameOver) {
       const data = towersData[state.selectedBuild];
-      if (state.coins >= data.cost && canPlace(point.x, point.y)) {
+      if (state.coins < data.cost) {
+        showToast(`Need ${data.cost - state.coins} more gold for ${data.element}.`);
+        return;
+      }
+      if (!canPlace(point.x, point.y)) {
+        showToast('That spot is blocked. Try open ground away from the trail.');
+        return;
+      }
+      if (state.coins >= data.cost) {
         state.coins -= data.cost;
         const tower = {
           id: `${Date.now()}-${Math.random()}`, type: state.selectedBuild, x: point.x, y: point.y,
@@ -280,9 +359,11 @@
         state.towers.push(tower);
         state.selectedTower = tower.id;
         state.selectedBuild = null;
+        state.hoverTower = tower.id;
         ui.placementHint.classList.add('hidden');
         canvas.style.cursor = 'default';
         refreshUI();
+        showToast(`${data.element} tower placed · press U to upgrade`, 'success');
       }
       return;
     }
@@ -312,8 +393,13 @@
   }
 
   function damageEnemy(enemy, damage, slow = 0, options = {}) {
-    enemy.health -= damage * (1 - enemy.armor);
+    const actualDamage = damage * (1 - enemy.armor);
+    enemy.health -= actualDamage;
     if (!options.silent) enemy.hitFlash = .09;
+    if (!options.silent && actualDamage >= 5) {
+      addParticles(enemy.x, enemy.y, options.burnDamage ? '#ff9a4c' : '#f2d9ae', 3, .45);
+      addCombatText(enemy.x, enemy.y - enemy.radius, `-${Math.round(actualDamage)}`, options.burnDamage ? '#ffb56e' : '#fff0d4');
+    }
     if (slow) {
       enemy.slow = Math.max(enemy.slow, slow);
       enemy.slowTimer = Math.max(enemy.slowTimer, options.slowDuration || 1.15);
@@ -331,6 +417,9 @@
     }
     if (enemy.health <= 0) {
       state.coins += enemy.reward;
+      addParticles(enemy.x, enemy.y, enemy.type === 'boss' ? '#f5bc63' : '#e5c28a', enemy.type === 'boss' ? 28 : 12, enemy.type === 'boss' ? 1.8 : 1);
+      addCombatText(enemy.x, enemy.y - enemy.radius * 1.7, `+${enemy.reward}g`, '#f4d17c', true);
+      if (enemy.type === 'boss') state.shake = Math.max(state.shake, .32);
       state.effects.push({ x: enemy.x, y: enemy.y, radius: enemy.radius, life: .34, maxLife: .34, color: '#d9e59c' });
       return true;
     }
@@ -356,7 +445,7 @@
       if (tower.timer > 0) continue;
       tower.timer = tower.cooldown;
       state.projectiles.push({
-        x: tower.x, y: tower.y, targetId: target.id, damage: getTowerDamage(tower), speed: 440,
+        x: tower.x, y: tower.y, previousX: tower.x, previousY: tower.y, targetId: target.id, damage: getTowerDamage(tower), speed: 440,
         color: data.color, element: tower.type, slow: tower.slow,
         slowDuration: tower.slowDuration, poisonDamage: tower.poisonDamage,
         poisonDuration: tower.poisonDuration, burnDamage: tower.burnDamage,
@@ -387,6 +476,9 @@
       x: center.x, y: center.y, radius: special.radius, life: .48, maxLife: .48,
       color: special.color, label: special.name, kind: tower.type
     });
+    addParticles(center.x, center.y, special.color, 34, 1.8);
+    addCombatText(center.x, center.y - 20, data.special.name.toUpperCase(), special.color, true);
+    state.shake = Math.max(state.shake, tower.type === 'earth' ? .28 : .18);
   }
 
   function updateProjectiles(dt) {
@@ -407,6 +499,7 @@
       const distance = Math.hypot(dx, dy);
       const step = projectile.speed * dt;
       if (distance <= step + target.radius) {
+        addParticles(target.x, target.y, projectile.color, 6, .7);
         if (projectile.splash) {
           for (const enemy of [...state.enemies]) {
             if (Math.hypot(enemy.x - target.x, enemy.y - target.y) <= projectile.splash && damageEnemy(enemy, projectile.damage)) {
@@ -425,6 +518,8 @@
         }
         state.projectiles.splice(i, 1);
       } else {
+        projectile.previousX = projectile.x;
+        projectile.previousY = projectile.y;
         projectile.x += dx / distance * step;
         projectile.y += dy / distance * step;
       }
@@ -475,15 +570,36 @@
         state.coins += 15 + state.wave * 2;
         state.breakTimer = 5;
         refreshUI();
+        showToast(`WAVE ${state.wave} CLEARED · +${15 + state.wave * 2} GOLD`, 'success');
       }
     } else if (state.wave && state.breakTimer > 0) {
       state.breakTimer = Math.max(0, state.breakTimer - dt);
       if (state.breakTimer === 0) startWave();
     }
     state.visualTime += dt;
+    state.shake = Math.max(0, state.shake - dt);
+    if (state.toastTimer > 0) {
+      state.toastTimer -= dt;
+      if (state.toastTimer <= 0) hideToast();
+    }
     for (let i = state.effects.length - 1; i >= 0; i -= 1) {
       state.effects[i].life -= dt;
       if (state.effects[i].life <= 0) state.effects.splice(i, 1);
+    }
+    for (let i = state.particles.length - 1; i >= 0; i -= 1) {
+      const particle = state.particles[i];
+      particle.life -= dt;
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.vy += particle.gravity * dt;
+      particle.vx *= Math.max(0, 1 - dt * 1.8);
+      if (particle.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.combatText.length - 1; i >= 0; i -= 1) {
+      const text = state.combatText[i];
+      text.life -= dt;
+      text.y += text.vy * dt;
+      if (text.life <= 0) state.combatText.splice(i, 1);
     }
     if (state.coins !== previousCoins || state.lives !== previousLives) refreshUI();
     state.uiTimer += dt;
@@ -515,6 +631,7 @@
     drawMagmaPools();
     drawGroundDetails();
     drawPath();
+    drawHeatHaze();
     drawVolcanicEmbers();
   }
 
@@ -641,6 +758,12 @@
       ctx.beginPath();
       ctx.ellipse(x - 3, y - 2, rx * .67, ry * .57 + pulse * .25, -.12, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#fff0bd';
+      ctx.globalAlpha = .45 + (Math.sin(state.visualTime * 2.8 + y) + 1) * .2;
+      ctx.beginPath();
+      ctx.ellipse(x + rx * .08, y - 3, rx * .28, ry * .2, -.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = '#ffe09a';
       ctx.fillRect(x - 8 + pulse, y - 3, 12, 4);
       ctx.fillRect(x + rx * .3, y + 3 - pulse, 7, 3);
@@ -737,11 +860,17 @@
     ctx.lineJoin = 'round';
     ctx.beginPath();
     path.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+    ctx.strokeStyle = '#ff6432';
+    ctx.shadowColor = '#f04f2f';
+    ctx.shadowBlur = 20;
+    ctx.lineWidth = 84;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.strokeStyle = '#8d3c2b';
-    ctx.lineWidth = 79;
+    ctx.lineWidth = 78;
     ctx.stroke();
     ctx.strokeStyle = '#252528';
-    ctx.lineWidth = 72;
+    ctx.lineWidth = 70;
     ctx.stroke();
     ctx.strokeStyle = '#443a38';
     ctx.lineWidth = 62;
@@ -815,6 +944,20 @@
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    const corePulse = .65 + Math.sin(state.visualTime * 4 + tower.x) * .18;
+    ctx.globalAlpha = corePulse;
+    ctx.fillStyle = data.color;
+    ctx.beginPath();
+    ctx.arc(tower.x, tower.y - 7, tower.specialUnlocked && tower.specialTimer <= 0 ? 13 : 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (tower.specialUnlocked && tower.specialTimer <= 0) {
+      ctx.strokeStyle = `${data.color}bb`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(tower.x, tower.y, 23 + Math.sin(state.visualTime * 6) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     drawElementalTower(tower, selected);
     if (tower.upgradeCount > 0) {
       ctx.fillStyle = '#f2d578';
@@ -859,6 +1002,14 @@
       ctx.strokeStyle = `${data.color}aa`;
       ctx.lineWidth = 2;
       ctx.strokeRect(x - 17, y - 21, 34, 39);
+    }
+    if (tower.specialUnlocked && tower.specialTimer <= 0) {
+      ctx.globalAlpha = .8 + Math.sin(state.visualTime * 8) * .2;
+      ctx.fillStyle = '#fff4d3';
+      ctx.fillRect(x - 2, y - 23, 4, 4);
+      ctx.fillRect(x - 19, y - 2, 3, 3);
+      ctx.fillRect(x + 16, y + 1, 3, 3);
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -910,10 +1061,58 @@
     ctx.restore();
     const width = enemy.radius * 2.1;
     const y = enemy.y - enemy.radius - 8;
-    ctx.fillStyle = '#293631';
+    ctx.fillStyle = '#171719';
+    ctx.fillRect(enemy.x - width / 2 - 1, y - 1, width + 2, 5);
+    ctx.fillStyle = '#64433a';
     ctx.fillRect(enemy.x - width / 2, y, width, 3);
-    ctx.fillStyle = enemy.health / enemy.maxHealth < .28 ? '#e87968' : '#b4d57c';
+    ctx.fillStyle = enemy.health / enemy.maxHealth < .28 ? '#f07857' : '#bbd986';
     ctx.fillRect(enemy.x - width / 2, y, width * Math.max(0, enemy.health / enemy.maxHealth), 3);
+    if (enemy.poisonTimer > 0 || enemy.burnTimer > 0 || enemy.slow > 0) {
+      ctx.fillStyle = enemy.poisonTimer > 0 ? '#a2e18d' : enemy.burnTimer > 0 ? '#ff9a4c' : '#8be1ee';
+      ctx.fillRect(enemy.x - 2, y - 5, 4, 2);
+    }
+    if (enemy.id === state.hoverEnemy) {
+      const label = `${Math.ceil(enemy.health)} / ${Math.ceil(enemy.maxHealth)} HP`;
+      ctx.font = 'bold 9px "DM Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#181a1d';
+      ctx.strokeText(label, enemy.x, y - 8);
+      ctx.fillStyle = '#fff0d4';
+      ctx.fillText(label, enemy.x, y - 8);
+      ctx.textAlign = 'start';
+    }
+  }
+
+  function drawParticles() {
+    for (const particle of state.particles) {
+      ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+      ctx.fillStyle = particle.color;
+      const size = particle.size * (.45 + particle.life / particle.maxLife * .55);
+      if (particle.square) {
+        ctx.fillRect(Math.round(particle.x), Math.round(particle.y), size, size);
+      } else {
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCombatText() {
+    for (const item of state.combatText) {
+      ctx.globalAlpha = Math.min(1, item.life / .2);
+      ctx.font = `${item.strong ? '800 10px' : '700 9px'} "Manrope", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1c1c20';
+      ctx.strokeText(item.text, item.x, item.y);
+      ctx.fillStyle = item.color;
+      ctx.fillText(item.text, item.x, item.y);
+    }
+    ctx.textAlign = 'start';
+    ctx.globalAlpha = 1;
   }
 
   function drawEffects() {
@@ -994,6 +1193,14 @@
         ctx.stroke();
         ctx.globalAlpha = 1;
       } else {
+        ctx.globalAlpha = .38;
+        ctx.strokeStyle = projectile.color;
+        ctx.lineWidth = projectile.element === 'earth' ? 4 : 2;
+        ctx.beginPath();
+        ctx.moveTo(projectile.previousX ?? projectile.x, projectile.previousY ?? projectile.y);
+        ctx.lineTo(projectile.x, projectile.y);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
         ctx.fillStyle = projectile.color;
         const size = projectile.element === 'earth' ? 8 : projectile.element === 'water' ? 6 : 5;
         ctx.fillRect(Math.round(projectile.x - size / 2), Math.round(projectile.y - size / 2), size, size);
@@ -1015,19 +1222,33 @@
     ctx.setLineDash([5, 5]);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.globalAlpha = .72;
-    ctx.fillStyle = valid ? data.color : '#dc8c7d';
-    ctx.beginPath();
-    ctx.arc(state.mouse.x, state.mouse.y, 12, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = .85;
+    drawElementalTower({ type: state.selectedBuild, x: state.mouse.x, y: state.mouse.y, specialUnlocked: false }, false);
     ctx.globalAlpha = 1;
+    if (!valid) {
+      ctx.strokeStyle = '#ff9584';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(state.mouse.x - 7, state.mouse.y - 7);
+      ctx.lineTo(state.mouse.x + 7, state.mouse.y + 7);
+      ctx.moveTo(state.mouse.x + 7, state.mouse.y - 7);
+      ctx.lineTo(state.mouse.x - 7, state.mouse.y + 7);
+      ctx.stroke();
+    }
   }
 
   function draw() {
+    ctx.save();
+    if (state.shake > 0) {
+      const shake = state.shake * 18;
+      ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+    }
     drawBackground();
     state.towers.forEach(drawTower);
     state.enemies.forEach(drawEnemy);
     drawEffects();
+    drawParticles();
+    drawCombatText();
     drawPlacementPreview();
     if (state.paused) {
       ctx.fillStyle = '#14202c61';
@@ -1038,12 +1259,13 @@
       ctx.fillText('BATTLE PAUSED', canvas.width / 2, canvas.height / 2);
       ctx.textAlign = 'start';
     }
+    ctx.restore();
   }
 
   function frame(time) {
     const dt = Math.min(.05, (time - state.lastTime) / 1000 || 0);
     state.lastTime = time;
-    update(dt);
+    update(dt * state.speed);
     draw();
     requestAnimationFrame(frame);
   }
@@ -1052,10 +1274,16 @@
   canvas.addEventListener('mousemove', (event) => {
     state.mouse = worldPoint(event);
     const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < 20);
+    const enemy = [...state.enemies].reverse().find((item) => Math.hypot(item.x - state.mouse.x, item.y - state.mouse.y) < item.radius + 6);
     state.hoverTower = found ? found.id : null;
-    if (!state.selectedBuild) canvas.style.cursor = found ? 'pointer' : 'crosshair';
+    state.hoverEnemy = enemy ? enemy.id : null;
+    if (!state.selectedBuild) canvas.style.cursor = found || enemy ? 'pointer' : 'crosshair';
   });
-  canvas.addEventListener('mouseleave', () => { state.hoverTower = null; });
+  canvas.addEventListener('mouseleave', () => { state.hoverTower = null; state.hoverEnemy = null; });
+  canvas.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    cancelBuild();
+  });
   ui.start.addEventListener('click', startWave);
   ui.pause.addEventListener('click', () => {
     if (state.gameOver) return;
@@ -1064,6 +1292,58 @@
   });
   ui.restart.addEventListener('click', resetGame);
   ui.gameOverAction.addEventListener('click', resetGame);
+  ui.speed.addEventListener('click', () => {
+    state.speed = state.speed === 1 ? 2 : 1;
+    refreshUI();
+    showToast(`Game speed set to ${state.speed}×`, 'success');
+  });
+
+  function cancelBuild() {
+    if (!state.selectedBuild) return;
+    state.selectedBuild = null;
+    ui.placementHint.classList.add('hidden');
+    canvas.style.cursor = 'default';
+    renderShop();
+    hideToast();
+  }
+
+  function handleKeyboard(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target;
+    const isTyping = target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+    if (isTyping) return;
+    if (event.key === 'Escape' || event.key === 'Backspace') {
+      event.preventDefault();
+      if (state.selectedBuild) cancelBuild();
+      else if (state.selectedTower) {
+        state.selectedTower = null;
+        refreshUI();
+      }
+      return;
+    }
+    if (event.code === 'Space') {
+      event.preventDefault();
+      if (!state.active) startWave();
+      return;
+    }
+    if (event.key.toLowerCase() === 'p') {
+      ui.pause.click();
+      return;
+    }
+    if (event.key.toLowerCase() === 'f') {
+      ui.speed.click();
+      return;
+    }
+    if (event.key.toLowerCase() === 'u' && state.selectedTower) {
+      upgradeSelected();
+      return;
+    }
+    if (/^[1-4]$/.test(event.key)) {
+      const card = ui.shop.children[Number(event.key) - 1];
+      card?.click();
+    }
+  }
+  document.addEventListener('keydown', handleKeyboard);
 
   function resetGame() {
     state.coins = 150;
@@ -1073,6 +1353,8 @@
     state.enemies = [];
     state.projectiles = [];
     state.effects = [];
+    state.particles = [];
+    state.combatText = [];
     state.selectedBuild = null;
     state.selectedTower = null;
     state.active = false;
@@ -1082,6 +1364,10 @@
     state.breakTimer = 0;
     state.spawnTimer = 0;
     state.uiTimer = 0;
+    state.visualTime = 0;
+    state.speed = 1;
+    state.shake = 0;
+    hideToast();
     ui.overlay.classList.add('hidden');
     ui.placementHint.classList.add('hidden');
     canvas.style.cursor = 'crosshair';

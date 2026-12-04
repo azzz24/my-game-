@@ -20,6 +20,7 @@
           <div class="stat"><span class="stat-icon wave-icon">⚑</span><span class="stat-copy"><small>WAVE</small><strong id="wave">0</strong></span></div>
         </div>
         <div class="header-actions">
+          <button class="speed-button" id="speed-button" type="button" aria-label="Game speed 1x" title="Toggle game speed">1×</button>
           <button class="icon-button" id="pause-button" type="button" aria-label="Pause game" title="Pause">Ⅱ</button>
           <button class="icon-button restart-button" id="restart-button" type="button" aria-label="Restart game" title="Restart">↻</button>
         </div>
@@ -57,7 +58,8 @@
                 <button class="primary-button" id="game-over-action" type="button">PLAY AGAIN <span>→</span></button>
               </div>
             </div>
-            <div class="placement-hint hidden" id="placement-hint">CHOOSE AN OPEN SPOT</div>
+            <div class="placement-hint hidden" id="placement-hint">CHOOSE AN OPEN SPOT · ESC OR RIGHT-CLICK TO CANCEL</div>
+            <div class="game-toast hidden" id="game-toast" role="status" aria-live="polite"></div>
           </div>
           <div class="battlefield-footer">
             <div class="wave-info"><span class="wave-badge" id="wave-badge">—</span><span><strong id="wave-title">Ready for the first wave</strong><small id="wave-subtitle">The trail is clear. Prepare your defences.</small></span></div>
@@ -80,7 +82,7 @@
           <div class="realm-note"><span>✦</span><p><strong>A keeper's wisdom</strong><br>Let enemies come to your towers. Build along the bends for maximum coverage.</p></div>
         </aside>
       </section>
-      <footer class="page-footer"><span>VERDANT KEEP <i>•</i> DEFEND THE REALM</span><span>PLACE ELEMENTAL TOWERS <kbd>CLICK</kbd> <i>•</i> INSPECT <kbd>CLICK</kbd></span></footer>
+      <footer class="page-footer"><span>VERDANT KEEP <i>•</i> DEFEND THE REALM</span><span><kbd>1–4</kbd> BUILD <i>•</i> <kbd>SPACE</kbd> WAVE <i>•</i> <kbd>F</kbd> SPEED <i>•</i> <kbd>P</kbd> PAUSE <i>•</i> <kbd>U</kbd> UPGRADE <i>•</i> <kbd>ESC</kbd> CANCEL</span></footer>
     </main>
     <script src="game.js"></script>
   </body>
