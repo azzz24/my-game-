@@ -85,7 +85,30 @@ h1, h2, p { margin-top: 0; }
 canvas { width: 100%; height: auto; display: block; cursor: crosshair; }
 .game-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #10191acc; line-height: normal; backdrop-filter: blur(2px); }
 .game-overlay.hidden { display: none; }
+.hidden { display: none !important; }
 .overlay-card { width: min(370px, calc(100% - 32px)); padding: 28px 30px 25px; text-align: center; border: 1px solid #52614a; border-radius: 14px; background: #1a2830f2; box-shadow: 0 20px 70px #080e14aa; }
+.menu-card { width: min(760px, calc(100% - 32px)); padding: 25px 30px 23px; }
+.menu-card .overlay-emblem { margin-bottom: 4px; font-size: 25px; }
+.menu-card h2 { margin-bottom: 5px; font-size: 22px; }
+.menu-intro { color: #a4b0aa; font-size: 10px; line-height: 1.55; margin: 0 auto 16px; max-width: 470px; }
+.hero-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left; }
+.hero-choice { min-width: 0; min-height: 154px; padding: 12px; color: var(--text); border: 1px solid #35454a; border-radius: 10px; background: #202f35; text-align: left; cursor: pointer; transition: .15s ease; }
+.hero-choice:hover { border-color: #849e6c; transform: translateY(-2px); }
+.hero-choice.selected { border-color: #a9cb7b; background: #2a3b33; box-shadow: inset 0 0 0 1px #728c56; }
+.hero-avatar { width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 9px; border-radius: 11px; color: #f1e8c9; background: #556b4b; font: 800 17px 'Manrope', sans-serif; }
+.hero-avatar.aurel { color: #f1d88e; background: #524631; }
+.hero-avatar.mirelle { color: #b7dfaa; background: #354c3c; }
+.hero-avatar.tovan { color: #d7c08d; background: #514638; }
+.hero-choice strong, .hero-choice small, .hero-choice .hero-role { display: block; }
+.hero-choice strong { font: 700 12px 'Manrope', sans-serif; }
+.hero-choice .hero-role { margin-top: 3px; color: #a9c985; font-size: 8px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+.hero-choice small { margin-top: 7px; color: #9aa8a1; font-size: 9px; line-height: 1.45; }
+.hero-detail { min-height: 30px; margin: 11px auto 10px; color: #b5c2b5; font-size: 9px; line-height: 1.5; }
+.hero-detail strong { color: #d8e6c5; }
+.menu-card .primary-button { min-width: 185px; }
+.menu-card .primary-button:disabled { opacity: .4; }
+.game-over-card.hidden { display: none; }
+body.hero-menu-open .game-overlay { position: fixed; z-index: 20; inset: 0; width: 100vw; height: 100vh; padding: 16px; background: #10191ae8; backdrop-filter: blur(6px); }
 .overlay-emblem { display: block; color: #b3d282; font-size: 31px; margin-bottom: 8px; }
 .overlay-card .eyebrow { margin-bottom: 8px; }
 .overlay-card h2 { font: 800 23px 'Manrope', sans-serif; margin: 0 0 8px; }
@@ -157,9 +180,18 @@ kbd { border: 1px solid #34434a; border-radius: 3px; padding: 2px 4px; font: inh
   .battlefield-heading { padding: 11px 12px; min-height: 43px; }.map-label { font-size: 7px; }.battle-title { font-size: 8px; }
   .battlefield-footer { padding: 10px 11px; }.wave-info strong { font-size: 9px; }.wave-info small { font-size: 8px; }.start-button { padding: 10px 11px; font-size: 8px; }
   .page-footer { font-size: 7px; }.page-footer span:last-child { text-align: right; }
+  .menu-card { max-height: calc(100vh - 24px); overflow-y: auto; padding: 20px 16px; }
+  .hero-choices { gap: 7px; }
+  .hero-choice { min-height: 150px; padding: 9px 7px; }
+  .hero-choice strong { font-size: 10px; }
+  .hero-choice small { font-size: 8px; }
 }
 @media (max-width: 390px) {
   .brand { gap: 7px; }.brand strong { font-size: 10px; }.brand small { font-size: 7px; }.brand-mark { width: 29px; height: 29px; }
   .status-strip { gap: 5px; margin-right: 7px; }.stat { min-width: 40px; }
   .tower-card { padding: 8px 6px; gap: 6px; }.tower-art { width: 31px; height: 31px; }
+  .hero-choices { grid-template-columns: 1fr; }
+  .hero-choice { min-height: 0; display: grid; grid-template-columns: 34px 1fr; column-gap: 9px; align-items: center; padding: 8px; }
+  .hero-avatar { grid-row: 1 / span 3; width: 34px; height: 34px; margin: 0; }
+  .hero-choice .hero-role, .hero-choice small { margin-top: 2px; }
 }
