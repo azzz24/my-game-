@@ -1,1 +1,15 @@
-# my-game-
+# Verdant Keep — Tower Defence
+
+A browser-based tower defence game built with plain HTML, CSS, and JavaScript. No build step or dependencies are required.
+
+## Run
+
+Open `index.html` in a modern web browser, or serve this directory with any static file server.
+
+## Play
+
+- Start with 150 gold and choose a defence from the shop.
+- Click open ground to place it; towers cannot be placed on the trail or on top of another tower.
+- Select a built tower to see its range and upgrade or sell it.
+- Start a wave and keep raiders from reaching the gate. Waves grow in size and strength, and a warlord appears every fifth wave.
+- Use pause and restart in the top-right corner. You earn gold for defeating enemies and a bonus after each cleared wave.

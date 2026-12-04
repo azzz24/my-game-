@@ -1,0 +1,165 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  color-scheme: dark;
+  --page: #111a24;
+  --panel: #18232e;
+  --panel-light: #1d2a35;
+  --line: #2a3844;
+  --muted: #84939a;
+  --text: #e8eee8;
+  --green: #9ac76b;
+  --green-dark: #4a7046;
+  --gold: #edbd62;
+  font-family: 'DM Sans', sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--page); color: var(--text); }
+button { font: inherit; }
+.game-shell { width: min(1540px, 100%); margin: 0 auto; padding: 0 34px 24px; }
+.topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #25313b; }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
+.brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #657e57; border-radius: 12px; color: #b4d783; background: #27382f; font-size: 21px; }
+.brand strong, .brand small { display: block; letter-spacing: 1.7px; }
+.brand strong { font: 800 12px 'Manrope', sans-serif; }
+.brand small { color: #8c9a9c; font-size: 8px; margin-top: 4px; }
+.status-strip { display: flex; gap: 36px; margin-left: auto; margin-right: 35px; }
+.stat { min-width: 73px; display: flex; align-items: center; gap: 10px; }
+.stat-icon { font-size: 20px; }
+.coin-icon { color: var(--gold); }.heart-icon { color: #ed7e75; }.wave-icon { color: #a7c978; }
+.stat-copy small, .stat-copy strong { display: block; }
+.stat-copy small { color: #849298; font-size: 9px; font-weight: 700; letter-spacing: 1.1px; }
+.stat-copy strong { font: 700 17px 'Manrope', sans-serif; margin-top: 1px; }
+.header-actions { display: flex; gap: 9px; }
+.icon-button { width: 37px; height: 37px; color: #b7c1bc; background: #1b2832; border: 1px solid #34424a; border-radius: 10px; cursor: pointer; font-size: 16px; }
+.icon-button:hover { border-color: #839b6a; color: #c3db9b; }
+.game-layout { display: grid; grid-template-columns: minmax(235px, 270px) minmax(400px, 1fr) minmax(225px, 265px); gap: 17px; margin-top: 20px; align-items: stretch; }
+.sidebar, .battlefield-panel { background: var(--panel); border: 1px solid #2a3943; border-radius: 14px; }
+.sidebar { min-height: 690px; padding: 21px 18px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.eyebrow { color: #94a39c; font-size: 9px; font-weight: 700; letter-spacing: 1.7px; }
+h1, h2, p { margin-top: 0; }
+.section-heading h1 { font: 700 19px 'Manrope', sans-serif; margin: 5px 0 0; letter-spacing: -.5px; }
+.build-count { align-self: flex-end; white-space: nowrap; border-radius: 20px; background: #26362f; color: #a6c583; padding: 5px 8px; font-size: 8px; font-weight: 700; letter-spacing: .5px; }
+.panel-intro { color: #87959a; font-size: 11px; line-height: 1.6; margin: 9px 0 16px; }
+.tower-list { display: grid; gap: 8px; }
+.tower-card { min-height: 66px; padding: 10px 9px; border: 1px solid #2c3942; border-radius: 10px; background: #1b2731; display: flex; align-items: center; gap: 9px; text-align: left; color: inherit; cursor: pointer; transition: .15s ease; }
+.tower-card:hover { border-color: #607955; transform: translateY(-1px); }
+.tower-card.selected { border-color: #a0c678; background: #29372f; box-shadow: inset 0 0 0 1px #56704d; }
+.tower-art { width: 36px; height: 36px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 9px; background: #344435; font-size: 19px; }
+.tower-art.archer { color: #aad27c; }.tower-art.cannon { color: #d4ad75; background: #44392c; }.tower-art.ice { color: #8bc9d2; background: #293f46; }.tower-art.laser { color: #d391d0; background: #423044; }
+.tower-card-copy { flex: 1; min-width: 0; }
+.tower-card-copy strong, .tower-card-copy small { display: block; }
+.tower-card-copy strong { font: 700 11px 'Manrope', sans-serif; }
+.tower-card-copy small { color: #86949a; margin-top: 4px; font-size: 9px; white-space: nowrap; }
+.tower-price { color: var(--gold); font: 700 11px 'Manrope', sans-serif; white-space: nowrap; }
+.tower-card.unaffordable { opacity: .48; }
+.selection-panel { min-height: 155px; margin-top: 17px; padding: 13px 12px; border: 1px solid #2c3942; background: #17222c; border-radius: 10px; }
+.selection-empty { min-height: 127px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.empty-target { color: #72866f; font-size: 24px; margin-bottom: 6px; }
+.selection-empty strong { font: 600 11px 'Manrope', sans-serif; }
+.selection-empty span:last-child { max-width: 185px; color: #819096; font-size: 9px; line-height: 1.5; margin-top: 5px; }
+.selected-tower-head { display: flex; align-items: center; gap: 9px; }
+.selected-tower-head .tower-art { width: 32px; height: 32px; }
+.selected-tower-head strong, .selected-tower-head small { display: block; }
+.selected-tower-head strong { font: 700 11px 'Manrope', sans-serif; }
+.selected-tower-head small { margin-top: 2px; color: #9ba8a4; font-size: 9px; }
+.tower-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 12px 0 10px; }
+.tower-stats span { color: #819096; font-size: 8px; text-transform: uppercase; }
+.tower-stats strong { color: #d4e0d2; display: block; font-size: 10px; margin-top: 4px; }
+.upgrade-button { display: flex; width: 100%; justify-content: space-between; border: 1px solid #607c4f; background: #334833; color: #d8e9c2; padding: 8px; border-radius: 7px; font-size: 9px; font-weight: 700; cursor: pointer; }
+.upgrade-button:disabled { opacity: .45; cursor: not-allowed; }
+.sell-button { display: block; margin: 7px auto 0; color: #a7b0aa; background: none; border: 0; font-size: 9px; cursor: pointer; }
+.shop-footer { margin-top: auto; padding-top: 17px; }
+.hint-key { border-top: 1px solid #293741; padding-top: 13px; color: #a8c788; font-size: 8px; letter-spacing: 1px; font-weight: 700; }
+.hint-key span { display: block; margin-top: 6px; color: #819096; font-weight: 400; font-size: 9px; letter-spacing: 0; line-height: 1.5; }
+.shop-panel { display: flex; flex-direction: column; }
+.battlefield-panel { overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.battlefield-heading { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; min-height: 52px; border-bottom: 1px solid #2a3943; }
+.battle-title { display: flex; align-items: center; gap: 8px; color: #adbbb3; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: #a8cb78; box-shadow: 0 0 8px #8cae62; }
+.map-label { color: #889994; font-size: 8px; letter-spacing: 1px; font-weight: 700; }
+.map-label span { color: #a7c776; margin-right: 4px; }
+.canvas-wrap { position: relative; width: 100%; background: #829560; line-height: 0; overflow: hidden; }
+canvas { width: 100%; height: auto; display: block; cursor: crosshair; }
+.game-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #10191acc; line-height: normal; backdrop-filter: blur(2px); }
+.game-overlay.hidden { display: none; }
+.overlay-card { width: min(370px, calc(100% - 32px)); padding: 28px 30px 25px; text-align: center; border: 1px solid #52614a; border-radius: 14px; background: #1a2830f2; box-shadow: 0 20px 70px #080e14aa; }
+.overlay-emblem { display: block; color: #b3d282; font-size: 31px; margin-bottom: 8px; }
+.overlay-card .eyebrow { margin-bottom: 8px; }
+.overlay-card h2 { font: 800 23px 'Manrope', sans-serif; margin: 0 0 8px; }
+.overlay-card p:not(.eyebrow) { color: #a4b0aa; font-size: 11px; line-height: 1.65; margin-bottom: 19px; }
+.primary-button { background: #9ac76b; color: #19251d; border: 0; border-radius: 8px; padding: 11px 15px; font-size: 9px; letter-spacing: .8px; font-weight: 800; cursor: pointer; transition: background .15s, transform .15s; }
+.primary-button:hover:not(:disabled) { background: #b0d987; transform: translateY(-1px); }
+.primary-button:disabled { cursor: not-allowed; opacity: .43; }
+.primary-button span { margin-left: 12px; font-size: 14px; vertical-align: -1px; }
+.placement-hint { position: absolute; left: 50%; bottom: 13px; transform: translateX(-50%); background: #17222de8; border: 1px solid #8eae69; border-radius: 6px; padding: 7px 11px; color: #d7edbc; font-size: 8px; font-weight: 700; letter-spacing: 1px; line-height: 1; pointer-events: none; }
+.placement-hint.hidden { display: none; }
+.battlefield-footer { min-height: 75px; padding: 12px 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wave-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wave-badge { min-width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; background: #2b3c31; color: #b3d385; font: 700 10px 'Manrope', sans-serif; }
+.wave-info strong, .wave-info small { display: block; }
+.wave-info strong { font: 600 10px 'Manrope', sans-serif; }
+.wave-info small { color: #84939a; font-size: 9px; margin-top: 4px; }
+.start-button { white-space: nowrap; }
+.intel-panel { padding: 21px 17px; }
+.intel-head { display: flex; justify-content: space-between; align-items: center; }
+.intel-mark { color: #95bb73; font-size: 20px; }
+.intel-panel h2 { font: 700 17px 'Manrope', sans-serif; margin: 8px 0 0; }
+.intel-panel .panel-intro { margin: 6px 0 16px; }
+.enemy-list { display: grid; gap: 3px; }
+.enemy-item { min-height: 48px; display: flex; align-items: center; gap: 9px; border-bottom: 1px solid #283640; }
+.enemy-token { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; background: #34473a; color: #aed182; font-size: 14px; }
+.normal-token { position: relative; }.normal-token::before { content: ''; width: 11px; height: 11px; border-radius: 50%; background: #a5cb73; }
+.fast-token { background: #3d4140; }.fast-token span { width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 13px solid #e8c86d; }
+.armour-token { background: #414343; color: #bbc1b7; }.boss-token { background: #49363a; color: #e27f6f; }
+.enemy-item > span:nth-child(2) { flex: 1; }.enemy-item strong, .enemy-item small { display: block; }
+.enemy-item strong { font: 600 10px 'Manrope', sans-serif; }.enemy-item small { color: #849299; font-size: 8px; margin-top: 3px; }
+.enemy-item i { color: #ca9d65; font-style: normal; font-size: 8px; letter-spacing: 1px; }
+.intel-divider { margin: 15px 0; border-top: 1px solid #2a3943; }
+.next-wave-card { padding: 13px; background: #1d2a34; border: 1px solid #2d3d45; border-radius: 9px; }
+.horizon-wave { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font: 700 10px 'Manrope', sans-serif; }
+.horizon-wave span:last-child { color: #a7c47d; font-size: 8px; }
+.threat-meter { display: flex; gap: 4px; margin-top: 8px; }
+.threat-meter i { height: 4px; flex: 1; border-radius: 5px; background: #39444a; }
+.threat-meter i.active { background: #9ac76b; }
+.next-wave-card p { color: #88979b; font-size: 9px; line-height: 1.5; margin: 8px 0 0; }
+.realm-note { display: flex; gap: 9px; margin-top: 18px; padding: 12px 10px; border-left: 2px solid #7d9d5d; background: #202e32; }
+.realm-note > span { color: #b4d37e; font-size: 14px; }
+.realm-note p { color: #9aa8a1; font-size: 9px; line-height: 1.6; margin: 0; }
+.realm-note strong { color: #d1dcca; font-size: 9px; }
+.page-footer { display: flex; justify-content: space-between; color: #69797e; font-size: 8px; letter-spacing: 1px; padding: 17px 3px 0; }
+.page-footer i { color: #a5c779; font-style: normal; margin: 0 5px; }
+kbd { border: 1px solid #34434a; border-radius: 3px; padding: 2px 4px; font: inherit; color: #aab9ae; }
+
+@media (min-width: 1350px) { .game-layout { grid-template-columns: 280px minmax(500px, 1fr) 270px; } }
+@media (max-width: 1050px) {
+  .game-shell { padding: 0 20px 18px; }
+  .game-layout { grid-template-columns: minmax(220px, 250px) minmax(400px, 1fr); }
+  .intel-panel { grid-column: 1 / -1; min-height: auto; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 14px; align-items: start; }
+  .intel-head, .intel-panel h2, .intel-panel > .panel-intro { grid-column: 1; }
+  .intel-panel h2 { margin: 0; }.intel-panel > .panel-intro { margin: -5px 0 0; }
+  .enemy-list { grid-column: 2; grid-row: 1 / span 3; }.intel-divider { display: none; }
+  .next-wave-card { grid-column: 3; grid-row: 1 / span 2; }.realm-note { grid-column: 3; margin-top: -6px; }
+}
+@media (max-width: 700px) {
+  .game-shell { padding: 0 12px 18px; }
+  .topbar { height: 70px; }.brand-mark { width: 33px; height: 33px; }
+  .status-strip { gap: 11px; margin-right: 12px; }.stat { min-width: 46px; gap: 5px; }.stat-icon { font-size: 15px; }.stat-copy small { font-size: 7px; }.stat-copy strong { font-size: 14px; }
+  .header-actions { gap: 5px; }.icon-button { width: 32px; height: 32px; }
+  .game-layout { grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+  .battlefield-panel { grid-row: 1; }.shop-panel { grid-row: 2; min-height: auto; }.intel-panel { grid-row: 3; grid-template-columns: 1fr 1fr; }
+  .tower-list { grid-template-columns: repeat(2, 1fr); }.tower-card { min-height: 62px; }
+  .selection-panel { min-height: 120px; }.selection-empty { min-height: 92px; }
+  .intel-panel .intel-head, .intel-panel h2, .intel-panel > .panel-intro { grid-column: 1; }
+  .enemy-list { grid-column: 2; grid-row: 1 / span 3; }.next-wave-card, .realm-note { grid-column: 1 / -1; grid-row: auto; }
+  .battlefield-heading { padding: 11px 12px; min-height: 43px; }.map-label { font-size: 7px; }.battle-title { font-size: 8px; }
+  .battlefield-footer { padding: 10px 11px; }.wave-info strong { font-size: 9px; }.wave-info small { font-size: 8px; }.start-button { padding: 10px 11px; font-size: 8px; }
+  .page-footer { font-size: 7px; }.page-footer span:last-child { text-align: right; }
+}
+@media (max-width: 390px) {
+  .brand { gap: 7px; }.brand strong { font-size: 10px; }.brand small { font-size: 7px; }.brand-mark { width: 29px; height: 29px; }
+  .status-strip { gap: 5px; margin-right: 7px; }.stat { min-width: 40px; }
+  .tower-card { padding: 8px 6px; gap: 6px; }.tower-art { width: 31px; height: 31px; }
+}

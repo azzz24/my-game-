@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111a24">
+    <title>Verdant Keep — Tower Defence</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Verdant Keep home">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span><strong>VERDANT KEEP</strong><small>REALM DEFENCE</small></span>
+        </a>
+        <div class="status-strip" aria-label="Game status">
+          <div class="stat"><span class="stat-icon coin-icon">◈</span><span class="stat-copy"><small>GOLD</small><strong id="coins">150</strong></span></div>
+          <div class="stat"><span class="stat-icon heart-icon">♥</span><span class="stat-copy"><small>LIVES</small><strong id="lives">20</strong></span></div>
+          <div class="stat"><span class="stat-icon wave-icon">⚑</span><span class="stat-copy"><small>WAVE</small><strong id="wave">0</strong></span></div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-button" id="pause-button" type="button" aria-label="Pause game" title="Pause">Ⅱ</button>
+          <button class="icon-button restart-button" id="restart-button" type="button" aria-label="Restart game" title="Restart">↻</button>
+        </div>
+      </header>
+
+      <section class="game-layout" aria-label="Tower defence game">
+        <aside class="sidebar shop-panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">DEFENCES</span><h1>Build your keep</h1></div>
+            <span class="build-count" id="tower-count">0 BUILT</span>
+          </div>
+          <p class="panel-intro">Choose a tower, then place it on open ground.</p>
+          <div class="tower-list" id="tower-shop"></div>
+          <div class="selection-panel" id="selection-panel">
+            <div class="selection-empty"><span class="empty-target">⌖</span><strong>No tower selected</strong><span>Build a tower or select one on the map to see its details.</span></div>
+          </div>
+          <div class="shop-footer">
+            <div class="hint-key">TIP <span>Each defence has a different way to stop the horde.</span></div>
+          </div>
+        </aside>
+
+        <section class="battlefield-panel" aria-label="Battlefield">
+          <div class="battlefield-heading">
+            <div class="battle-title"><span class="live-dot"></span><span id="battle-status">YOUR REALM IS QUIET</span></div>
+            <div class="map-label"><span>✦</span> THE GREENMERE PASS</div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="game-canvas" width="1000" height="620" aria-label="Game map. Click to place a selected tower or select a built tower."></canvas>
+            <div class="game-overlay hidden" id="game-overlay">
+              <div class="overlay-card">
+                <span class="overlay-emblem" id="overlay-emblem">✦</span>
+                <p class="eyebrow" id="overlay-eyebrow">THE REALM NEEDS YOU</p>
+                <h2 id="overlay-title">Ready, Commander?</h2>
+                <p id="overlay-message">Enemies are gathering beyond the pass. Build your defences, then start the first wave.</p>
+                <button class="primary-button" id="overlay-action" type="button">BEGIN DEFENDING <span>→</span></button>
+              </div>
+            </div>
+            <div class="placement-hint hidden" id="placement-hint">CHOOSE AN OPEN SPOT</div>
+          </div>
+          <div class="battlefield-footer">
+            <div class="wave-info"><span class="wave-badge" id="wave-badge">—</span><span><strong id="wave-title">Ready for the first wave</strong><small id="wave-subtitle">The trail is clear. Prepare your defences.</small></span></div>
+            <button class="primary-button start-button" id="start-wave" type="button">START WAVE <span>→</span></button>
+          </div>
+        </section>
+
+        <aside class="sidebar intel-panel">
+          <div class="intel-head"><span class="eyebrow">FIELD INTEL</span><span class="intel-mark">⌁</span></div>
+          <h2>Know your enemy</h2>
+          <p class="panel-intro">Each wave brings a tougher challenge.</p>
+          <div class="enemy-list">
+            <div class="enemy-item"><span class="enemy-token normal-token"></span><span><strong>Raider</strong><small>Standard threat</small></span><i>●</i></div>
+            <div class="enemy-item"><span class="enemy-token fast-token"><span></span></span><span><strong>Scout</strong><small>Fast, lightly armoured</small></span><i>●●</i></div>
+            <div class="enemy-item"><span class="enemy-token armour-token">⬡</span><span><strong>Ironclad</strong><small>Slow, high endurance</small></span><i>●●●</i></div>
+            <div class="enemy-item"><span class="enemy-token boss-token">♛</span><span><strong>Warlord</strong><small>Appears every 5 waves</small></span><i>◆◆◆</i></div>
+          </div>
+          <div class="intel-divider"></div>
+          <div class="next-wave-card"><span class="eyebrow">ON THE HORIZON</span><div class="horizon-wave"><span id="next-wave-number">WAVE 1</span><span id="next-wave-threat">LOW THREAT</span></div><div class="threat-meter"><i></i><i></i><i></i><i></i><i></i></div><p id="next-wave-note">A small raiding party is approaching.</p></div>
+          <div class="realm-note"><span>✦</span><p><strong>A keeper's wisdom</strong><br>Let enemies come to your towers. Build along the bends for maximum coverage.</p></div>
+        </aside>
+      </section>
+      <footer class="page-footer"><span>VERDANT KEEP <i>•</i> DEFEND THE REALM</span><span>PLACE TOWERS <kbd>CLICK</kbd> <i>•</i> INSPECT <kbd>CLICK</kbd></span></footer>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
