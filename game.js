@@ -414,7 +414,7 @@
       }
       return;
     }
-    const clickedTower = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - point.x, tower.y - point.y) < (tower.type === 'farm' ? 29 : 25));
+    const clickedTower = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - point.x, tower.y - point.y) < (tower.type === 'farm' ? 29 : tower.type === 'fire' ? 34 : 25));
     state.selectedTower = clickedTower ? clickedTower.id : null;
     refreshUI();
   }
@@ -490,7 +490,7 @@
       tower.aimX = (target.x - tower.x) / aimLength;
       tower.aimY = (target.y - tower.y) / aimLength;
       if (tower.specialUnlocked && tower.specialTimer <= 0) {
-        tower.attackTimer = .52;
+        tower.attackTimer = tower.type === 'fire' ? .92 : .52;
         tower.attackKind = 'special';
         fireElementalSpecial(tower, target);
         tower.specialTimer = data.special.cooldown;
@@ -502,6 +502,7 @@
       tower.attackKind = 'attack';
       state.projectiles.push({
         x: tower.x, y: tower.y, previousX: tower.x, previousY: tower.y, targetId: target.id, damage: getTowerDamage(tower), speed: 440,
+        angle: Math.atan2(target.y - tower.y, target.x - tower.x),
         color: data.color, element: tower.type, slow: tower.slow,
         slowDuration: tower.slowDuration, poisonDamage: tower.poisonDamage,
         poisonDuration: tower.poisonDuration, burnDamage: tower.burnDamage,
@@ -528,11 +529,29 @@
         state.enemies = state.enemies.filter((item) => item.id !== enemy.id);
       }
     }
+    const fireSpecial = tower.type === 'fire';
     state.effects.push({
-      x: center.x, y: center.y, radius: special.radius, life: .48, maxLife: .48,
-      color: special.color, label: special.name, kind: tower.type
+      x: center.x, y: center.y, radius: special.radius,
+      life: fireSpecial ? .92 : .48, maxLife: fireSpecial ? .92 : .48,
+      color: special.color, label: special.name, kind: fireSpecial ? 'fireSpecial' : tower.type
     });
-    addParticles(center.x, center.y, special.color, 34, 1.8);
+    if (fireSpecial) {
+      for (let i = 0; i < 22; i += 1) {
+        const angle = (i / 22) * Math.PI * 2;
+        const distance = special.radius * (.45 + (i % 4) * .1);
+        state.particles.push({
+          x: center.x + Math.cos(angle) * distance,
+          y: center.y + Math.sin(angle) * distance * .62,
+          vx: Math.cos(angle) * (22 + i % 5 * 9),
+          vy: -32 - (i % 4) * 13,
+          gravity: -8, life: .38 + (i % 4) * .08, maxLife: .62,
+          size: 2 + i % 3, color: i % 3 ? '#ffb34e' : '#fff0a5', square: true
+        });
+      }
+      if (state.particles.length > 260) state.particles.splice(0, state.particles.length - 260);
+    } else {
+      addParticles(center.x, center.y, special.color, 34, 1.8);
+    }
     addCombatText(center.x, center.y - 20, data.special.name.toUpperCase(), special.color, true);
     state.shake = Math.max(state.shake, tower.type === 'earth' ? .28 : .18);
   }
@@ -556,6 +575,12 @@
       const step = projectile.speed * dt;
       if (distance <= step + target.radius) {
         addParticles(target.x, target.y, projectile.color, 6, .7);
+        if (projectile.element === 'fire') {
+          state.effects.push({
+            x: target.x, y: target.y, radius: 17, life: .24, maxLife: .24,
+            color: '#ffb54e', kind: 'fireImpact'
+          });
+        }
         if (projectile.splash) {
           for (const enemy of [...state.enemies]) {
             if (Math.hypot(enemy.x - target.x, enemy.y - target.y) <= projectile.splash && damageEnemy(enemy, projectile.damage)) {
@@ -576,6 +601,7 @@
       } else {
         projectile.previousX = projectile.x;
         projectile.previousY = projectile.y;
+        projectile.angle = Math.atan2(dy, dx);
         projectile.x += dx / distance * step;
         projectile.y += dy / distance * step;
       }
@@ -1020,7 +1046,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    if (tower.specialUnlocked && tower.specialTimer <= 0) {
+    if (tower.type !== 'fire' && tower.specialUnlocked && tower.specialTimer <= 0) {
       ctx.strokeStyle = `${data.color}bb`;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1039,11 +1065,13 @@
   function drawTowerAttack(tower) {
     if (!tower.attackTimer) return;
     const data = getUnitData(tower);
-    const duration = tower.attackKind === 'special' ? .52 : .28;
+    const duration = tower.type === 'fire' && tower.attackKind === 'special' ? .92
+      : tower.attackKind === 'special' ? .52 : .28;
     const progress = 1 - tower.attackTimer / duration;
     const strength = Math.sin(progress * Math.PI);
     const direction = Math.atan2(tower.aimY || 0, tower.aimX || 1);
-    const reach = tower.attackKind === 'special' ? 43 : 27;
+    const reach = tower.type === 'fire' ? (tower.attackKind === 'special' ? 53 : 39)
+      : tower.attackKind === 'special' ? 43 : 27;
     ctx.save();
     ctx.translate(tower.x + (tower.aimX || 1) * 13, tower.y - 17 + Math.sin(state.visualTime * 4.1 + tower.x * .07));
     ctx.rotate(direction);
@@ -1051,20 +1079,55 @@
     ctx.lineCap = 'round';
 
     if (tower.type === 'fire') {
-      ctx.fillStyle = '#ff9a43';
-      ctx.beginPath();
-      ctx.moveTo(1, -5);
-      ctx.lineTo(reach * (1 - progress * .25), 0);
-      ctx.lineTo(1, 5);
-      ctx.lineTo(7, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#ffe4a0';
-      ctx.lineWidth = tower.attackKind === 'special' ? 4 : 2;
-      ctx.beginPath();
-      ctx.moveTo(2, 0);
-      ctx.lineTo(reach * .72, 0);
-      ctx.stroke();
+      if (tower.attackKind === 'special') {
+        const charge = 1 - progress;
+        ctx.globalAlpha = strength * .7;
+        ctx.strokeStyle = '#ffad45';
+        ctx.lineWidth = 2 + charge * 3;
+        ctx.beginPath();
+        ctx.arc(8, 0, 10 + progress * 13, Math.PI * .15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.fillStyle = '#ffe8a0';
+        ctx.beginPath();
+        ctx.moveTo(4, -5);
+        ctx.lineTo(15, -12 - charge * 9);
+        ctx.lineTo(23, -3);
+        ctx.lineTo(30, -10 - charge * 6);
+        ctx.lineTo(29, 4);
+        ctx.lineTo(20, 2);
+        ctx.lineTo(12, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f46132';
+        ctx.fillRect(15, -16 - charge * 7, 3, 5);
+        ctx.fillRect(28, -14 - charge * 5, 3, 5);
+      } else {
+        ctx.strokeStyle = '#e94c2b';
+        ctx.lineWidth = 7 * strength;
+        ctx.beginPath();
+        ctx.moveTo(1, 0);
+        ctx.quadraticCurveTo(reach * .3, -9 * strength, reach * .64, 2 * strength);
+        ctx.quadraticCurveTo(reach * .88, 8 * strength, reach, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#ff9c3e';
+        ctx.lineWidth = 4 * strength;
+        ctx.beginPath();
+        ctx.moveTo(1, 0);
+        ctx.quadraticCurveTo(reach * .32, -5 * strength, reach * .68, 0);
+        ctx.quadraticCurveTo(reach * .86, 4 * strength, reach, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#fff1b0';
+        ctx.lineWidth = 1.5 * strength;
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.lineTo(reach * .62, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#ffd36e';
+        for (let i = 0; i < 3; i += 1) {
+          const sparkX = reach * (.32 + i * .2) + progress * 7;
+          ctx.fillRect(sparkX, Math.sin(state.visualTime * 24 + i * 2) * 5, 3, 3);
+        }
+      }
     } else if (tower.type === 'water') {
       ctx.strokeStyle = '#a8f4ed';
       ctx.lineWidth = tower.attackKind === 'special' ? 4 : 2;
@@ -1178,12 +1241,240 @@
     }
   }
 
+  function drawFireCreature(tower, x, y, evolved, attackStrength, idlePhase) {
+    const bob = Math.sin(idlePhase) * 1.8;
+    const tailWave = Math.sin(idlePhase * 1.25) * 5;
+    const recoil = attackStrength * 3.2;
+    const px = (color, dx, dy, width = 1, height = 1) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x + dx), Math.round(y + dy + bob), width, height);
+    };
+
+    ctx.save();
+    ctx.translate(-(tower.aimX ?? 1) * recoil, -(tower.aimY ?? 0) * recoil);
+
+    const aura = ctx.createRadialGradient(x, y - 18 + bob, 4, x, y - 18 + bob, evolved ? 47 : 39);
+    aura.addColorStop(0, evolved ? '#ff8b3c4a' : '#ff713024');
+    aura.addColorStop(1, '#ff713000');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 17 + bob, evolved ? 43 : 36, evolved ? 39 : 33, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#171a1acc';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 21, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // The curling tail sits behind the body and flickers independently.
+    ctx.fillStyle = '#692e27';
+    ctx.beginPath();
+    ctx.moveTo(x - 11, y - 6 + bob);
+    ctx.bezierCurveTo(x - 31, y - 5 + bob, x - 31 + tailWave, y - 26 + bob, x - 20 + tailWave, y - 35 + bob);
+    ctx.bezierCurveTo(x - 15 + tailWave, y - 26 + bob, x - 13, y - 19 + bob, x - 4, y - 17 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e64b2d';
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y - 9 + bob);
+    ctx.bezierCurveTo(x - 25, y - 8 + bob, x - 25 + tailWave, y - 24 + bob, x - 20 + tailWave, y - 30 + bob);
+    ctx.bezierCurveTo(x - 17 + tailWave, y - 22 + bob, x - 12, y - 20 + bob, x - 5, y - 17 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffc65e';
+    ctx.beginPath();
+    ctx.moveTo(x - 13, y - 12 + bob);
+    ctx.quadraticCurveTo(x - 22 + tailWave, y - 19 + bob, x - 19 + tailWave, y - 25 + bob);
+    ctx.quadraticCurveTo(x - 17, y - 20 + bob, x - 10, y - 17 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Heavy pixel outline, separate ears, and broad fox-shouldered silhouette.
+    ctx.fillStyle = '#482523';
+    ctx.beginPath();
+    ctx.moveTo(x - 17, y - 26 + bob);
+    ctx.lineTo(x - 20, y - 52 + bob);
+    ctx.lineTo(x - 7, y - 43 + bob);
+    ctx.lineTo(x + 2, y - 45 + bob);
+    ctx.lineTo(x + 14, y - 54 + bob);
+    ctx.lineTo(x + 19, y - 29 + bob);
+    ctx.lineTo(x + 24, y - 17 + bob);
+    ctx.lineTo(x + 19, y - 5 + bob);
+    ctx.lineTo(x + 12, y + 1 + bob);
+    ctx.lineTo(x + 8, y + 5 + bob);
+    ctx.lineTo(x - 12, y + 5 + bob);
+    ctx.lineTo(x - 20, y - 5 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#c9472f';
+    ctx.beginPath();
+    ctx.moveTo(x - 16, y - 31 + bob);
+    ctx.lineTo(x - 18, y - 47 + bob);
+    ctx.lineTo(x - 8, y - 40 + bob);
+    ctx.lineTo(x - 5, y - 29 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y - 29 + bob);
+    ctx.lineTo(x + 14, y - 49 + bob);
+    ctx.lineTo(x + 17, y - 30 + bob);
+    ctx.lineTo(x + 13, y - 23 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffd27b';
+    ctx.beginPath();
+    ctx.moveTo(x - 14, y - 37 + bob);
+    ctx.lineTo(x - 16, y - 43 + bob);
+    ctx.lineTo(x - 10, y - 39 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffb34e';
+    ctx.beginPath();
+    ctx.moveTo(x + 11, y - 34 + bob);
+    ctx.lineTo(x + 14, y - 45 + bob);
+    ctx.lineTo(x + 15, y - 31 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    const body = ctx.createLinearGradient(x - 17, y - 33, x + 17, y + 3);
+    body.addColorStop(0, '#ff9a45');
+    body.addColorStop(.48, '#ed6635');
+    body.addColorStop(1, '#b63c2b');
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(x - 15, y - 29 + bob);
+    ctx.lineTo(x - 8, y - 35 + bob);
+    ctx.lineTo(x + 9, y - 34 + bob);
+    ctx.lineTo(x + 17, y - 26 + bob);
+    ctx.lineTo(x + 21, y - 18 + bob);
+    ctx.lineTo(x + 17, y - 10 + bob);
+    ctx.lineTo(x + 10, y - 7 + bob);
+    ctx.lineTo(x + 9, y + 2 + bob);
+    ctx.lineTo(x - 11, y + 2 + bob);
+    ctx.lineTo(x - 16, y - 7 + bob);
+    ctx.lineTo(x - 20, y - 9 + bob);
+    ctx.lineTo(x - 19, y - 17 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Light chest blaze and shoulder markings give the fox a layered coat.
+    ctx.fillStyle = '#ffbd62';
+    ctx.beginPath();
+    ctx.moveTo(x - 2, y - 22 + bob);
+    ctx.lineTo(x + 8, y - 25 + bob);
+    ctx.lineTo(x + 15, y - 19 + bob);
+    ctx.lineTo(x + 11, y - 10 + bob);
+    ctx.lineTo(x + 4, y - 5 + bob);
+    ctx.lineTo(x - 2, y - 11 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffe3a0';
+    ctx.beginPath();
+    ctx.moveTo(x + 3, y - 19 + bob);
+    ctx.lineTo(x + 12, y - 20 + bob);
+    ctx.lineTo(x + 15, y - 16 + bob);
+    ctx.lineTo(x + 10, y - 11 + bob);
+    ctx.lineTo(x + 5, y - 8 + bob);
+    ctx.lineTo(x + 2, y - 13 + bob);
+    ctx.closePath();
+    ctx.fill();
+    px('#ffca70', -13, -23, 5, 3);
+    px('#ffca70', -16, -18, 4, 3);
+    px('#cc452f', -8, -8, 5, 3);
+    px('#d84b30', 5, -4, 6, 3);
+
+    // Tailored muzzle, bright eyes, freckles, and cheek tufts.
+    ctx.fillStyle = '#ffe0a0';
+    ctx.beginPath();
+    ctx.moveTo(x + 7, y - 27 + bob);
+    ctx.lineTo(x + 18, y - 25 + bob);
+    ctx.lineTo(x + 23, y - 19 + bob);
+    ctx.lineTo(x + 18, y - 14 + bob);
+    ctx.lineTo(x + 8, y - 16 + bob);
+    ctx.lineTo(x + 4, y - 21 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff0c1';
+    ctx.fillRect(x + 12, y - 24 + bob, 9, 4);
+    ctx.fillRect(x + 16, y - 19 + bob, 7, 4);
+    ctx.fillStyle = '#512722';
+    ctx.fillRect(x + 7, y - 27 + bob, 3, 6);
+    ctx.fillRect(x + 15, y - 28 + bob, 3, 6);
+    ctx.fillStyle = '#fff4d0';
+    ctx.fillRect(x + 8, y - 27 + bob, 2, 2);
+    ctx.fillRect(x + 16, y - 28 + bob, 2, 2);
+    ctx.fillStyle = '#fff8df';
+    ctx.fillRect(x + 10, y - 27 + bob, 2, 2);
+    ctx.fillRect(x + 18, y - 28 + bob, 2, 2);
+    ctx.fillStyle = '#662b25';
+    ctx.fillRect(x + 20, y - 19 + bob, 3, 3);
+    px('#d54c34', 8, -14, 2, 1);
+    px('#d54c34', 12, -14, 2, 1);
+
+    // Paws and hot-gold claws bob with the idle cycle.
+    const pawLift = Math.sin(idlePhase * 1.5) * 1.5;
+    ctx.fillStyle = '#7b3028';
+    ctx.fillRect(x - 12, y - 1 + bob, 9, 7 + pawLift);
+    ctx.fillRect(x + 7, y - 1 + bob, 9, 7 - pawLift);
+    ctx.fillStyle = '#ffba57';
+    ctx.fillRect(x - 11, y + 4 + bob + pawLift, 7, 2);
+    ctx.fillRect(x + 8, y + 4 + bob - pawLift, 7, 2);
+    ctx.fillStyle = '#fff0a5';
+    ctx.fillRect(x - 10, y + 5 + bob + pawLift, 2, 2);
+    ctx.fillRect(x + 9, y + 5 + bob - pawLift, 2, 2);
+
+    // Animated ember sparks float around the creature; evolution adds a crown flame.
+    for (let i = 0; i < 5; i += 1) {
+      const phase = idlePhase * (1.3 + i * .12) + i * 2.4;
+      const sx = x + Math.sin(phase) * (22 + i % 2 * 5);
+      const sy = y - 18 - ((state.visualTime * (14 + i * 2) + i * 13) % 31);
+      ctx.globalAlpha = .45 + (Math.sin(phase) + 1) * .22;
+      ctx.fillStyle = i % 2 ? '#ffb84f' : '#fff0a0';
+      ctx.fillRect(Math.round(sx), Math.round(sy), i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 4 : 2);
+    }
+    ctx.globalAlpha = 1;
+    if (evolved) {
+      const crown = Math.sin(idlePhase * 2) * 2;
+      ctx.fillStyle = '#ff792f';
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y - 43 + bob);
+      ctx.lineTo(x - 5, y - 55 - crown + bob);
+      ctx.lineTo(x, y - 47 + bob);
+      ctx.lineTo(x + 5, y - 58 + crown + bob);
+      ctx.lineTo(x + 9, y - 43 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff2a1';
+      ctx.fillRect(x - 1, y - 51 - crown + bob, 3, 5);
+      ctx.fillRect(x + 5, y - 53 + crown + bob, 3, 5);
+      ctx.strokeStyle = '#ffce67aa';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y - 19 + bob, 31 + Math.sin(idlePhase * 2.4) * 2, -.85, .85);
+      ctx.stroke();
+    }
+
+    if (attackStrength > .15) {
+      ctx.globalAlpha = attackStrength * .8;
+      ctx.strokeStyle = tower.attackKind === 'special' ? '#fff1ad' : '#ffb04e';
+      ctx.lineWidth = tower.attackKind === 'special' ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(x + 14, y - 21 + bob, 11 + attackStrength * 5, -.8, .8);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
   function drawElementalTower(tower, selected = false) {
     const data = getUnitData(tower);
     const x = Math.round(tower.x);
     const y = Math.round(tower.y);
     const evolved = tower.upgradeCount >= 3;
-    const attackStrength = Math.max(0, Math.min(1, (tower.attackTimer || 0) / (tower.attackKind === 'special' ? .52 : .28)));
+    const attackDuration = tower.type === 'fire' && tower.attackKind === 'special' ? .92
+      : tower.attackKind === 'special' ? .52 : .28;
+    const attackStrength = Math.max(0, Math.min(1, (tower.attackTimer || 0) / attackDuration));
     const idlePhase = state.visualTime * 4.1 + x * .07;
     const bob = Math.sin(idlePhase) * 1.8;
     const recoil = attackStrength * 2.4;
@@ -1218,37 +1509,9 @@
     }
 
     if (tower.type === 'fire') {
-      pixel('#542d2b', 14, 8, 4, 4); pixel('#542d2b', 16, 5, 3, 4); pixel('#542d2b', 17, 2, 2, 4);
-      pixel('#542d2b', 3, 2, 4, 6); pixel('#542d2b', 12, 1, 4, 7);
-      pixel('#542d2b', 4, 5, 12, 8); pixel('#542d2b', 5, 11, 11, 6);
-      pixel('#542d2b', 5, 15, 4, 4); pixel('#542d2b', 12, 15, 4, 4);
-      pixel('#e45d38', 4, 3, 3, 4); pixel('#f58a45', 13, 2, 2, 5);
-      pixel('#d94c32', 5, 6, 11, 6); pixel('#f08b54', 6, 6, 9, 8);
-      pixel('#e96a3d', 7, 12, 7, 4); pixel('#f3a05a', 14, 9, 3, 2);
-      pixel('#ffd17c', 17, 5, 2, 2); pixel('#ffdc94', 5, 4, 2, 2);
-      pixel('#fff0c8', 14, 7, 2, 2); pixel('#402522', 13, 8, 1, 2);
-      pixel('#452827', 9, 10, 1, 2); pixel('#452827', 15, 10, 1, 2);
-      pixel('#fff0c8', 10, 10, 1, 1); pixel('#fff0c8', 15, 10, 1, 1);
-      pixel('#f9b46b', 6, 8, 2, 2); pixel('#c94c35', 8, 14, 5, 1);
-      pixel('#ffd17c', 4, 7, 1, 2); pixel('#ffd17c', 15, 12, 2, 1);
-      pixel(attackStrength > .15 ? '#fff1be' : '#65352c', 13, 11, 3, 2);
-      pixel('#f5c46e', 8, 17, 2, 1); pixel('#f5c46e', 14, 17, 2, 1);
-      pixel('#ffcf7e', 6, 16 + (Math.sin(idlePhase * 1.8) > 0 ? 1 : 0), 2, 1);
-      pixel('#ffcf7e', 16, 16 + (Math.sin(idlePhase * 1.8) < 0 ? 1 : 0), 2, 1);
-      if (evolved) {
-        pixel('#ffb344', 6, 0, 3, 3); pixel('#ffe38a', 7, 0, 1, 2);
-        pixel('#ff9a38', 14, 0, 3, 3); pixel('#ffe38a', 15, 0, 1, 2);
-        pixel('#ffcf63', 1, 11, 3, 2); pixel('#ff8c38', 0, 9, 2, 2);
-        pixel('#ffcf63', 16, 13, 3, 2); pixel('#fff0a5', 17, 12, 2, 1);
-        pixel('#fff1ad', 9, 9, 1, 1); pixel('#fff1ad', 15, 9, 1, 1);
-        pixel('#ffb344', 4, 14, 2, 3); pixel('#ffb344', 15, 15, 2, 2);
-        pixel('#fff1ad', 8, 7, 1, 1); pixel('#fff1ad', 15, 7, 1, 1);
-      }
-      const ember = Math.sin(state.visualTime * 8 + x) * 2;
-      ctx.fillStyle = '#ffc66b';
-      ctx.fillRect(x + 25, y - 19 + ember, 3, 3);
-      ctx.fillStyle = '#f47843';
-      ctx.fillRect(x + 30, y - 26 - ember, 2, 2);
+      ctx.restore();
+      drawFireCreature(tower, x, y, evolved, attackStrength, idlePhase);
+      return;
     } else if (tower.type === 'water') {
       pixel('#274959', 2, 7, 4, 4); pixel('#274959', 14, 7, 4, 4); pixel('#274959', 16, 9, 3, 3);
       pixel('#274959', 5, 5, 10, 10); pixel('#274959', 6, 12, 9, 6);
@@ -1452,11 +1715,155 @@
     ctx.globalAlpha = 1;
   }
 
+  function drawFireSpecialEffect(effect, progress, fade) {
+    const { x, y, radius } = effect;
+    const rise = Math.min(1, progress / .48);
+    const spread = Math.min(1, progress / .56);
+    const vanish = Math.max(0, 1 - Math.max(0, progress - .58) / .42);
+    ctx.save();
+
+    // A cracked, expanding seal marks the ground before the phoenix rises.
+    ctx.globalAlpha = fade * .88;
+    ctx.strokeStyle = '#ff682f';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 5, radius * (.15 + progress * .8), radius * (.09 + progress * .38), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffca67';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 5, radius * (.08 + progress * .7), radius * (.05 + progress * .31), 0, .1, Math.PI * 1.9);
+    ctx.stroke();
+    for (let crack = 0; crack < 8; crack += 1) {
+      const angle = crack * Math.PI / 4 + .12;
+      const inner = radius * .14;
+      const outer = radius * (.24 + spread * .68);
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(angle) * inner, y + 5 + Math.sin(angle) * inner * .48);
+      ctx.lineTo(x + Math.cos(angle + .08) * outer * .62, y + 5 + Math.sin(angle + .08) * outer * .36);
+      ctx.lineTo(x + Math.cos(angle - .05) * outer, y + 5 + Math.sin(angle - .05) * outer * .48);
+      ctx.stroke();
+    }
+
+    // Twin swept wings form a clear phoenix silhouette instead of a fireball.
+    ctx.globalAlpha = fade * vanish;
+    const wingSpan = radius * (.22 + spread * .84);
+    const wingLift = radius * (.18 + rise * .28);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(x, y - rise * 15);
+      ctx.scale(side, 1);
+      ctx.fillStyle = '#9e3325';
+      ctx.beginPath();
+      ctx.moveTo(3, -8);
+      ctx.quadraticCurveTo(wingSpan * .44, -wingLift * 1.8, wingSpan, -wingLift * 1.4);
+      ctx.quadraticCurveTo(wingSpan * .8, -wingLift * .56, wingSpan * .66, 5);
+      ctx.quadraticCurveTo(wingSpan * .4, -wingLift * .23, 3, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f0522d';
+      ctx.beginPath();
+      ctx.moveTo(5, -6);
+      ctx.quadraticCurveTo(wingSpan * .38, -wingLift * 1.56, wingSpan * .88, -wingLift * 1.31);
+      ctx.quadraticCurveTo(wingSpan * .68, -wingLift * .58, wingSpan * .57, 1);
+      ctx.quadraticCurveTo(wingSpan * .32, -wingLift * .18, 5, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      for (let feather = 0; feather < 4; feather += 1) {
+        const startX = wingSpan * (.26 + feather * .13);
+        const startY = -wingLift * (1.03 - feather * .13);
+        ctx.strokeStyle = feather % 2 ? '#ffb348' : '#ffe08a';
+        ctx.lineWidth = 3 - feather * .35;
+        ctx.beginPath();
+        ctx.moveTo(6, -4 + feather * 3);
+        ctx.quadraticCurveTo(startX * .7, startY - 5, startX, startY + 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Body, swept crest, and streaming tail make the special read as a rising bird.
+    ctx.fillStyle = '#b83b27';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 33 - rise * 17);
+    ctx.lineTo(x + 11, y - 16 - rise * 17);
+    ctx.lineTo(x + 8, y + 10 - rise * 17);
+    ctx.lineTo(x, y + 21 - rise * 17);
+    ctx.lineTo(x - 8, y + 10 - rise * 17);
+    ctx.lineTo(x - 11, y - 16 - rise * 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ff8b38';
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y - 5 - rise * 17);
+    ctx.quadraticCurveTo(x, y + 6 - rise * 17, x + 5, y - 5 - rise * 17);
+    ctx.lineTo(x + 2, y + 13 - rise * 17);
+    ctx.lineTo(x, y + 19 - rise * 17);
+    ctx.lineTo(x - 2, y + 13 - rise * 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff0a0';
+    ctx.fillRect(x - 2, y - 19 - rise * 17, 4, 4);
+    ctx.fillStyle = '#ffbf52';
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - 27 - rise * 17);
+    ctx.lineTo(x - 11, y - 43 - rise * 17);
+    ctx.lineTo(x - 2, y - 34 - rise * 17);
+    ctx.lineTo(x + 3, y - 47 - rise * 17);
+    ctx.lineTo(x + 4, y - 31 - rise * 17);
+    ctx.lineTo(x + 11, y - 39 - rise * 17);
+    ctx.lineTo(x + 5, y - 23 - rise * 17);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#fff0a0';
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = fade * vanish * .9;
+    for (let trail = 0; trail < 3; trail += 1) {
+      ctx.beginPath();
+      ctx.moveTo(x + (trail - 1) * 4, y + 13 - rise * 17);
+      ctx.quadraticCurveTo(x + (trail - 1) * 8, y + 27, x + (trail - 1) * 13, y + 37 + progress * 10);
+      ctx.stroke();
+    }
+
+    // Small streaks radiate from the impact, with no central orb.
+    for (let spark = 0; spark < 16; spark += 1) {
+      const angle = spark * Math.PI * 2 / 16 + progress * .16;
+      const distance = radius * (.3 + spread * .66);
+      const sx = x + Math.cos(angle) * distance;
+      const sy = y + Math.sin(angle) * distance * .54;
+      ctx.strokeStyle = spark % 3 ? '#ff9b3c' : '#fff0a0';
+      ctx.lineWidth = spark % 4 === 0 ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + Math.cos(angle) * 7, sy + Math.sin(angle) * 5 - 4);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
   function drawEffects() {
     for (const effect of state.effects) {
       const progress = 1 - effect.life / effect.maxLife;
       const fade = 1 - progress;
-      if (effect.kind === 'fire') {
+      if (effect.kind === 'fireSpecial') {
+        drawFireSpecialEffect(effect, progress, fade);
+      } else if (effect.kind === 'fireImpact') {
+        ctx.globalAlpha = fade;
+        ctx.strokeStyle = '#ffbb54';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(effect.x, effect.y, effect.radius * (.2 + progress), effect.radius * (.1 + progress * .6), -.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fff0a0';
+        ctx.fillRect(effect.x - 2, effect.y - 5 - progress * 7, 3, 3);
+        ctx.fillStyle = '#f45a30';
+        ctx.fillRect(effect.x + 4, effect.y - 2 - progress * 4, 3, 3);
+        ctx.globalAlpha = 1;
+      } else if (effect.kind === 'fire') {
         ctx.globalAlpha = fade;
         for (let i = 0; i < 12; i += 1) {
           const angle = i * Math.PI / 6;
@@ -1529,6 +1936,50 @@
         ctx.lineTo(projectile.x, projectile.y);
         ctx.stroke();
         ctx.globalAlpha = 1;
+      } else if (projectile.element === 'fire') {
+        ctx.save();
+        ctx.translate(projectile.x, projectile.y);
+        ctx.rotate(projectile.angle || 0);
+        ctx.globalAlpha = .68;
+        ctx.strokeStyle = '#e64b2c';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-17, 1);
+        ctx.quadraticCurveTo(-8, -5, 1, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffae45';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0);
+        ctx.quadraticCurveTo(-7, -3, 1, 0);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.shadowColor = '#ff732f';
+        ctx.shadowBlur = 12;
+        const flame = ctx.createLinearGradient(-7, 0, 9, 0);
+        flame.addColorStop(0, '#e34b2c');
+        flame.addColorStop(.58, '#ff9a39');
+        flame.addColorStop(1, '#fff0a0');
+        ctx.fillStyle = flame;
+        ctx.beginPath();
+        ctx.moveTo(-7, -4);
+        ctx.quadraticCurveTo(-2, -3, 1, -8);
+        ctx.lineTo(3, -3);
+        ctx.lineTo(9, 0);
+        ctx.lineTo(2, 4);
+        ctx.quadraticCurveTo(-3, 3, -7, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fff8c4';
+        ctx.fillRect(3, -2, 4, 4);
+        const flicker = Math.sin(state.visualTime * 32 + projectile.x) * 2;
+        ctx.fillStyle = '#ffd36e';
+        ctx.fillRect(-10, -5 + flicker, 3, 2);
+        ctx.fillStyle = '#f35b31';
+        ctx.fillRect(-15, 3 - flicker, 2, 2);
+        ctx.restore();
       } else {
         ctx.globalAlpha = .38;
         ctx.strokeStyle = projectile.color;
@@ -1617,7 +2068,7 @@
   canvas.addEventListener('click', onCanvasClick);
   canvas.addEventListener('mousemove', (event) => {
     state.mouse = worldPoint(event);
-    const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < (tower.type === 'farm' ? 29 : 25));
+    const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < (tower.type === 'farm' ? 29 : tower.type === 'fire' ? 34 : 25));
     const enemy = [...state.enemies].reverse().find((item) => Math.hypot(item.x - state.mouse.x, item.y - state.mouse.y) < item.radius + 6);
     state.hoverTower = found ? found.id : null;
     state.hoverEnemy = enemy ? enemy.id : null;
