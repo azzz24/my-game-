@@ -75,10 +75,10 @@
       description: 'Earns gold after every cleared wave · Max 3',
       income: [8, 16, 28, 44, 65],
       upgrades: [
-        { name: 'Seedling Beds', description: 'Adds crop beds and raises income to 16 gold per wave.' },
-        { name: 'Granary Silo', description: 'Builds a grain silo and raises income to 28 gold per wave.' },
-        { name: 'Windmill', description: 'Adds a windmill and raises income to 44 gold per wave.' },
-        { name: 'Golden Harvest', description: 'Adds a golden roof and raises income to 65 gold per wave.' }
+        { name: 'Seedling Beds', description: 'Expands the farm with lively crop beds and raises income to 16 gold per wave.' },
+        { name: 'Granary Silo', description: 'Builds a working grain silo and raises income to 28 gold per wave.' },
+        { name: 'Windmill', description: 'Adds a spinning windmill and raises income to 44 gold per wave.' },
+        { name: 'Golden Harvest', description: 'Turns the cottage and fields golden, raising income to 65 gold per wave.' }
       ]
     }
   };
@@ -414,7 +414,7 @@
       }
       return;
     }
-    const clickedTower = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - point.x, tower.y - point.y) < (tower.type === 'farm' ? 29 : 36));
+    const clickedTower = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - point.x, tower.y - point.y) < 36);
     state.selectedTower = clickedTower ? clickedTower.id : null;
     refreshUI();
   }
@@ -1024,14 +1024,20 @@
         ctx.strokeStyle = '#e8d18cbb';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(tower.x, tower.y, 27, 0, Math.PI * 2);
+        ctx.arc(tower.x, tower.y, 39, 0, Math.PI * 2);
         ctx.stroke();
       }
       drawFarm(tower);
       if (tower.upgradeCount > 0) {
+        ctx.save();
         ctx.fillStyle = '#f2d578';
         ctx.font = 'bold 9px "DM Sans", sans-serif';
-        ctx.fillText(`★${tower.upgradeCount}`, tower.x + 18, tower.y - 17);
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#28271f';
+        ctx.strokeText(`★${tower.upgradeCount}`, tower.x + 29, tower.y + 20);
+        ctx.fillText(`★${tower.upgradeCount}`, tower.x + 29, tower.y + 20);
+        ctx.restore();
       }
       return;
     }
@@ -1179,66 +1185,222 @@
   }
 
   function drawFarm(farm) {
-    const x = Math.round(farm.x);
-    const y = Math.round(farm.y);
+    const x = farm.x;
+    const y = farm.y;
     const level = farm.upgradeCount;
-    ctx.fillStyle = '#28372977';
-    ctx.fillRect(x - 21, y + 13, 42, 6);
-    ctx.fillStyle = '#564a35';
-    ctx.fillRect(x - 20, y + 7, 40, 7);
-    ctx.fillStyle = '#8d7145';
-    ctx.fillRect(x - 17, y + 4, 34, 5);
-    ctx.fillStyle = level >= 4 ? '#f0ce65' : '#b99b5b';
-    ctx.fillRect(x - 17, y - 13, 34, 4);
-    ctx.fillStyle = '#e2c17a';
-    ctx.fillRect(x - 13, y - 10, 26, 15);
-    ctx.fillStyle = '#5c4331';
-    ctx.fillRect(x - 16, y - 16, 32, 6);
-    ctx.fillRect(x - 12, y - 20, 24, 4);
-    ctx.fillStyle = '#4d382d';
-    ctx.fillRect(x - 3, y - 4, 7, 9);
-    ctx.fillStyle = '#9b6840';
-    ctx.fillRect(x + 5, y - 8, 5, 6);
-    for (let row = 0; row < 2; row += 1) {
-      ctx.fillStyle = level >= 4 ? '#e6bc50' : '#76a35c';
-      ctx.fillRect(x - 19, y + row * 5, 9, 3);
-      ctx.fillRect(x + 10, y + row * 5, 9, 3);
-      ctx.fillStyle = '#3e5a3c';
-      ctx.fillRect(x - 7, y + row * 5, 14, 3);
-    }
-    if (level >= 1) {
-      ctx.fillStyle = '#92b65e';
-      ctx.fillRect(x - 18, y + 12, 12, 3);
-      ctx.fillRect(x + 7, y + 12, 12, 3);
-      ctx.fillStyle = '#d7c68a';
-      ctx.fillRect(x - 1, y - 23, 3, 5);
-    }
-    if (level >= 2) {
-      ctx.fillStyle = '#9b7447';
-      ctx.fillRect(x + 17, y - 6, 8, 15);
-      ctx.fillStyle = '#c99c5a';
-      ctx.fillRect(x + 15, y - 9, 12, 4);
-      ctx.fillStyle = '#e9ca82';
-      ctx.fillRect(x + 19, y - 2, 4, 7);
-    }
+    const time = state.visualTime;
+    const gold = level >= 4;
+    ctx.save();
+
+    ctx.fillStyle = '#171d1877';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 13, 39, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const soil = ctx.createLinearGradient(x, y - 1, x, y + 17);
+    soil.addColorStop(0, '#876442');
+    soil.addColorStop(1, '#493a2d');
+    ctx.fillStyle = soil;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 7, 36, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#b28a55';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 33, 10, 0, Math.PI * .08, Math.PI * .91);
+    ctx.stroke();
+
+    // The windmill sits behind the buildings so its spinning sails stay readable.
     if (level >= 3) {
-      const blade = Math.sin(state.visualTime * 2.2 + farm.x) * 2;
-      ctx.fillStyle = '#7b6241';
-      ctx.fillRect(x - 21, y - 27, 3, 18);
-      ctx.fillStyle = '#e4d39b';
-      ctx.fillRect(x - 29, y - 29 + blade, 10, 3);
-      ctx.fillRect(x - 23, y - 35, 3, 10);
-      ctx.fillRect(x - 16, y - 28 - blade, 9, 3);
-      ctx.fillRect(x - 23, y - 26, 3, 9);
+      ctx.fillStyle = '#574733';
+      ctx.beginPath();
+      ctx.moveTo(x - 31, y - 7);
+      ctx.lineTo(x - 27, y - 34);
+      ctx.lineTo(x - 22, y - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#bd9a60';
+      ctx.fillRect(x - 29, y - 24, 5, 2);
+      ctx.save();
+      ctx.translate(x - 27, y - 34);
+      ctx.rotate(time * 1.8);
+      for (let blade = 0; blade < 4; blade += 1) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = blade % 2 ? '#f1dfaa' : '#d6bd82';
+        ctx.beginPath();
+        ctx.moveTo(-2, -2);
+        ctx.lineTo(-4, -15);
+        ctx.lineTo(0, -18);
+        ctx.lineTo(4, -15);
+        ctx.lineTo(2, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#9d8053';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#765633';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe5a0';
+      ctx.beginPath();
+      ctx.arc(-1, -1, 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-    if (level >= 4) {
-      ctx.fillStyle = '#f5dc8c';
-      ctx.fillRect(x - 9, y - 20, 18, 3);
-      ctx.fillRect(x - 7, y - 22, 14, 3);
-      ctx.fillStyle = '#fff1b0';
-      ctx.fillRect(x - 2, y - 15, 4, 3);
-      ctx.fillRect(x + 23, y - 14, 3, 3);
+
+    // Tier two adds a full, banded grain silo with a moving level in its window.
+    if (level >= 2) {
+      const siloX = x + 24;
+      ctx.fillStyle = '#423a31';
+      ctx.fillRect(siloX - 8, y - 1, 16, 13);
+      ctx.fillStyle = '#a87b4a';
+      ctx.fillRect(siloX - 7, y - 14, 14, 15);
+      ctx.fillStyle = '#d0a76a';
+      ctx.beginPath();
+      ctx.ellipse(siloX, y - 14, 7, 4, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#78573a';
+      ctx.fillRect(siloX - 8, y - 16, 16, 3);
+      ctx.fillStyle = '#e1c184';
+      ctx.fillRect(siloX - 6, y - 13, 2, 12);
+      ctx.fillRect(siloX + 4, y - 13, 2, 12);
+      ctx.fillStyle = '#694a34';
+      ctx.fillRect(siloX - 3, y - 8, 6, 6);
+      ctx.fillStyle = '#e8c66c';
+      ctx.fillRect(siloX - 2, y - 2 + Math.sin(time * 2.4) * 1.2, 4, 3);
+      ctx.fillStyle = '#f6df9d';
+      ctx.fillRect(siloX - 1, y - 12, 2, 2);
     }
+
+    // Raised beds expand at the first upgrade; each row sways independently.
+    const bedCount = level >= 1 ? 3 : 2;
+    for (let bed = 0; bed < bedCount; bed += 1) {
+      const side = bed % 2 ? 1 : -1;
+      const row = Math.floor(bed / 2);
+      const bedX = x + side * (level >= 1 ? 23 : 17);
+      const bedY = y + 2 + row * 8;
+      ctx.fillStyle = '#423328';
+      ctx.fillRect(bedX - 8, bedY, 16, 7);
+      ctx.fillStyle = '#a8794e';
+      ctx.fillRect(bedX - 8, bedY, 16, 2);
+      ctx.fillStyle = gold ? '#bd873d' : '#60472f';
+      ctx.fillRect(bedX - 6, bedY + 2, 12, 4);
+      for (let plant = 0; plant < 3; plant += 1) {
+        const plantX = bedX - 4 + plant * 4;
+        const sway = Math.sin(time * 2.8 + bed * 1.7 + plant * .9 + x * .02) * 1.5;
+        const cropColor = gold ? (plant === 1 ? '#f2d66f' : '#d5a94e') : (plant === 1 ? '#9bc765' : '#668f4d');
+        ctx.strokeStyle = cropColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(plantX, bedY + 3);
+        ctx.quadraticCurveTo(plantX + sway, bedY - 1, plantX + sway, bedY - 4);
+        ctx.stroke();
+        ctx.fillStyle = cropColor;
+        ctx.beginPath();
+        ctx.ellipse(plantX + sway - 1, bedY - 2, 2.5, 1.2, -.45, 0, Math.PI * 2);
+        ctx.ellipse(plantX + sway + 1, bedY - 4, 2.4, 1.2, .5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // A small flagstone path leads to the cottage door.
+    ctx.fillStyle = '#c0a475';
+    for (let stone = 0; stone < 3; stone += 1) {
+      ctx.beginPath();
+      ctx.ellipse(x + (stone - 1) * 5, y + 8 + stone * 2, 3, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Cottage foundation, timber walls, gabled roof, and warm windows.
+    ctx.fillStyle = '#45372d';
+    ctx.fillRect(x - 13, y - 8, 28, 17);
+    ctx.fillStyle = '#d0b37b';
+    ctx.fillRect(x - 12, y - 13, 24, 20);
+    ctx.fillStyle = '#ead6a1';
+    ctx.fillRect(x - 9, y - 10, 18, 15);
+    ctx.fillStyle = '#78543a';
+    ctx.fillRect(x - 12, y + 4, 24, 3);
+    ctx.fillStyle = '#9b7049';
+    ctx.fillRect(x - 10, y - 7, 2, 12);
+    ctx.fillRect(x + 8, y - 7, 2, 12);
+    ctx.fillStyle = '#553c2e';
+    ctx.beginPath();
+    ctx.moveTo(x - 17, y - 12);
+    ctx.lineTo(x - 2, y - 26);
+    ctx.lineTo(x + 17, y - 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = gold ? '#e6bd52' : '#9b6440';
+    ctx.beginPath();
+    ctx.moveTo(x - 14, y - 13);
+    ctx.lineTo(x - 2, y - 24);
+    ctx.lineTo(x + 14, y - 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = gold ? '#fff0a0' : '#d69d58';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y - 14);
+    ctx.lineTo(x - 2, y - 23);
+    ctx.lineTo(x + 12, y - 14);
+    ctx.stroke();
+    ctx.fillStyle = '#594232';
+    ctx.fillRect(x - 3, y - 3, 7, 10);
+    ctx.fillStyle = '#d8a85b';
+    ctx.beginPath();
+    ctx.arc(x + 2, y + 1, 1, 0, Math.PI * 2);
+    ctx.fill();
+    const windowGlow = .7 + Math.sin(time * 2.5 + x) * .15;
+    ctx.globalAlpha *= windowGlow;
+    ctx.fillStyle = gold ? '#fff1a0' : '#f6d57c';
+    ctx.fillRect(x - 9, y - 7, 5, 5);
+    ctx.fillRect(x + 5, y - 7, 5, 5);
+    ctx.globalAlpha /= windowGlow;
+    ctx.strokeStyle = '#765039';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 6.5, y - 7);
+    ctx.lineTo(x - 6.5, y - 2);
+    ctx.moveTo(x + 7.5, y - 7);
+    ctx.lineTo(x + 7.5, y - 2);
+    ctx.stroke();
+
+    // A smoking chimney gives even the unupgraded farm a little life.
+    ctx.fillStyle = '#79543a';
+    ctx.fillRect(x + 7, y - 23, 5, 9);
+    ctx.fillStyle = gold ? '#f5df9a' : '#cda66e';
+    ctx.fillRect(x + 6, y - 24, 7, 2);
+    ctx.globalAlpha *= .36;
+    ctx.fillStyle = '#d7c6a2';
+    const smokeRise = (time * 9 + x) % 12;
+    ctx.beginPath();
+    ctx.arc(x + 10 + Math.sin(time * 1.4 + x) * 2, y - 27 - smokeRise, 2 + smokeRise * .12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha /= .36;
+
+    // The final tier turns the whole harvest golden, with occasional glints.
+    if (gold) {
+      ctx.strokeStyle = '#f6dc83';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 5, 36, 12, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+      for (let spark = 0; spark < 3; spark += 1) {
+        const phase = (time * .45 + spark / 3 + x * .001) % 1;
+        const sparkleX = x - 27 + phase * 54;
+        const sparkleY = y - 6 - Math.sin(phase * Math.PI) * 13 + Math.sin(time * 4 + spark) * 2;
+        const twinkle = .35 + (Math.sin(time * 7 + spark * 2.1) + 1) * .3;
+        ctx.globalAlpha *= twinkle;
+        ctx.fillStyle = '#fff0a1';
+        ctx.beginPath();
+        ctx.arc(sparkleX, sparkleY, spark === 1 ? 2 : 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha /= twinkle;
+      }
+    }
+    ctx.restore();
   }
 
   function drawFireCreature(tower, x, y, evolved, attackStrength, idlePhase) {
@@ -2685,7 +2847,7 @@
   canvas.addEventListener('click', onCanvasClick);
   canvas.addEventListener('mousemove', (event) => {
     state.mouse = worldPoint(event);
-    const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < (tower.type === 'farm' ? 29 : 36));
+    const found = [...state.towers].reverse().find((tower) => Math.hypot(tower.x - state.mouse.x, tower.y - state.mouse.y) < 36);
     const enemy = [...state.enemies].reverse().find((item) => Math.hypot(item.x - state.mouse.x, item.y - state.mouse.y) < item.radius + 6);
     state.hoverTower = found ? found.id : null;
     state.hoverEnemy = enemy ? enemy.id : null;
