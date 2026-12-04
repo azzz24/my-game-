@@ -2,6 +2,8 @@
 
 A browser-based tower defence game built with plain HTML, CSS, and JavaScript. No build step or dependencies are required.
 
+The battlefield is the Cinder Caldera, a volcanic arena of basalt paths, lava pools, fissures, ash, and a glowing crater.
+
 ## Run
 
 Open `index.html` in a modern web browser, or serve this directory with any static file server.

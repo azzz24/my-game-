@@ -52,7 +52,7 @@ h1, h2, p { margin-top: 0; }
 .tower-card-copy { flex: 1; min-width: 0; }
 .tower-card-copy strong, .tower-card-copy small { display: block; }
 .tower-card-copy strong { font: 700 11px 'Manrope', sans-serif; }
-.tower-card-copy small { color: #86949a; margin-top: 4px; font-size: 9px; white-space: nowrap; }
+.tower-card-copy small { color: #86949a; margin-top: 4px; font-size: 8px; line-height: 1.25; }
 .tower-price { color: var(--gold); font: 700 11px 'Manrope', sans-serif; white-space: nowrap; }
 .tower-card.unaffordable { opacity: .48; }
 .selection-panel { min-height: 155px; margin-top: 17px; padding: 13px 12px; border: 1px solid #2c3942; background: #17222c; border-radius: 10px; }
@@ -81,7 +81,7 @@ h1, h2, p { margin-top: 0; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #a8cb78; box-shadow: 0 0 8px #8cae62; }
 .map-label { color: #889994; font-size: 8px; letter-spacing: 1px; font-weight: 700; }
 .map-label span { color: #a7c776; margin-right: 4px; }
-.canvas-wrap { position: relative; width: 100%; background: #829560; line-height: 0; overflow: hidden; }
+.canvas-wrap { position: relative; width: 100%; background: #302d30; line-height: 0; overflow: hidden; }
 canvas { width: 100%; height: auto; display: block; cursor: crosshair; }
 .game-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #10191acc; line-height: normal; backdrop-filter: blur(2px); }
 .game-overlay.hidden { display: none; }

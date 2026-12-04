@@ -82,7 +82,7 @@
     selectedBuild: null, selectedTower: null, mouse: { x: -100, y: -100 },
     active: false, paused: false, gameOver: false,
     spawnQueue: [], spawnTimer: 0, breakTimer: 0,
-    lastTime: 0, nextEnemyId: 0, hoverTower: null, uiTimer: 0
+    lastTime: 0, nextEnemyId: 0, hoverTower: null, uiTimer: 0, visualTime: 0
   };
 
   function getUnitData(unit) {
@@ -480,6 +480,7 @@
       state.breakTimer = Math.max(0, state.breakTimer - dt);
       if (state.breakTimer === 0) startWave();
     }
+    state.visualTime += dt;
     for (let i = state.effects.length - 1; i >= 0; i -= 1) {
       state.effects[i].life -= dt;
       if (state.effects[i].life <= 0) state.effects.splice(i, 1);
@@ -503,51 +504,231 @@
   }
 
   function drawBackground() {
-    ctx.fillStyle = '#879b68';
+    const ground = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    ground.addColorStop(0, '#393334');
+    ground.addColorStop(.5, '#302d30');
+    ground.addColorStop(1, '#28292d');
+    ctx.fillStyle = ground;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    for (let y = 0; y < canvas.height; y += 38) {
-      for (let x = 0; x < canvas.width; x += 38) {
-        const variation = ((Math.floor(x / 38) * 13 + Math.floor(y / 38) * 7) % 4);
-        ctx.fillStyle = ['#829663', '#899c6d', '#859868', '#8ca071'][variation];
-        ctx.fillRect(x, y, 37, 37);
-        if ((x * 3 + y * 7) % 11 === 0) {
-          ctx.fillStyle = '#a3ae7b55';
-          ctx.beginPath();
-          ctx.arc(x + 11, y + 22, 1, 0, Math.PI * 2);
-          ctx.fill();
+    drawBasaltTiles();
+    drawVolcanicHorizon();
+    drawMagmaPools();
+    drawGroundDetails();
+    drawPath();
+    drawVolcanicEmbers();
+  }
+
+  function isNearPath(x, y, padding = 50) {
+    for (let i = 0; i < path.length - 1; i += 1) {
+      if (distanceToSegment({ x, y }, path[i], path[i + 1]) < padding) return true;
+    }
+    return false;
+  }
+
+  function drawBasaltTiles() {
+    const tones = ['#ffffff08', '#08090b12', '#b5a09208', '#16171912'];
+    for (let y = 0; y < canvas.height; y += 32) {
+      for (let x = 0; x < canvas.width; x += 32) {
+        const seed = (Math.floor(x / 32) * 17 + Math.floor(y / 32) * 29) % tones.length;
+        ctx.fillStyle = tones[seed];
+        ctx.fillRect(x + 1, y + 1, 30, 30);
+        ctx.fillStyle = '#10111344';
+        ctx.fillRect(x + 1, y + 1, 30, 1);
+        ctx.fillRect(x + 1, y + 1, 1, 30);
+        if ((Math.floor(x / 32) * 3 + Math.floor(y / 32) * 7) % 5 === 0) {
+          ctx.fillStyle = '#d6a0851b';
+          ctx.fillRect(x + 6 + seed * 3, y + 8 + seed * 2, 3, 2);
+          ctx.fillRect(x + 20, y + 21 - seed, 2, 2);
         }
       }
     }
-    drawHills();
-    drawPath();
-    drawScenery();
   }
 
-  function drawHills() {
-    for (const hill of hills) {
-      ctx.fillStyle = '#5c674552';
+  function drawVolcanicHorizon() {
+    ctx.fillStyle = '#222326';
+    ctx.beginPath();
+    ctx.moveTo(0, 124);
+    ctx.lineTo(0, 65);
+    ctx.lineTo(48, 77);
+    ctx.lineTo(93, 34);
+    ctx.lineTo(131, 76);
+    ctx.lineTo(174, 53);
+    ctx.lineTo(226, 95);
+    ctx.lineTo(283, 62);
+    ctx.lineTo(322, 92);
+    ctx.lineTo(370, 77);
+    ctx.lineTo(414, 103);
+    ctx.lineTo(460, 82);
+    ctx.lineTo(500, 101);
+    ctx.lineTo(548, 69);
+    ctx.lineTo(602, 105);
+    ctx.lineTo(662, 67);
+    ctx.lineTo(710, 95);
+    ctx.lineTo(766, 52);
+    ctx.lineTo(817, 94);
+    ctx.lineTo(864, 70);
+    ctx.lineTo(910, 96);
+    ctx.lineTo(957, 48);
+    ctx.lineTo(1000, 79);
+    ctx.lineTo(1000, 124);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#29272a';
+    ctx.beginPath();
+    ctx.moveTo(397, 108);
+    ctx.lineTo(434, 76);
+    ctx.lineTo(464, 86);
+    ctx.lineTo(486, 44);
+    ctx.lineTo(506, 60);
+    ctx.lineTo(531, 12);
+    ctx.lineTo(550, 57);
+    ctx.lineTo(568, 43);
+    ctx.lineTo(585, 82);
+    ctx.lineTo(620, 104);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#4b302e';
+    ctx.beginPath();
+    ctx.moveTo(522, 32);
+    ctx.lineTo(531, 12);
+    ctx.lineTo(542, 36);
+    ctx.lineTo(537, 52);
+    ctx.lineTo(528, 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#d95b39';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(529, 44);
+    ctx.lineTo(516, 68);
+    ctx.lineTo(500, 79);
+    ctx.moveTo(540, 46);
+    ctx.lineTo(554, 72);
+    ctx.lineTo(577, 88);
+    ctx.stroke();
+    ctx.fillStyle = '#e77743';
+    ctx.globalAlpha = .65 + Math.sin(state.visualTime * 1.4) * .12;
+    ctx.beginPath();
+    ctx.ellipse(532, 30, 9, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#d6a88a';
+    ctx.font = 'bold 8px "DM Sans", sans-serif';
+    ctx.fillText('ASHEN CROWN', 480, 116);
+  }
+
+  function drawMagmaPools() {
+    const pools = [
+      [83, 309, 39, 20], [287, 174, 29, 15], [293, 492, 46, 22],
+      [520, 522, 38, 19], [743, 194, 34, 18], [928, 356, 44, 23], [921, 548, 57, 25]
+    ];
+    for (const [x, y, rx, ry] of pools) {
+      if (isNearPath(x, y, 76)) continue;
+      const pulse = Math.sin(state.visualTime * 2 + x * .03) * 2;
+      ctx.fillStyle = '#160f12';
       ctx.beginPath();
-      ctx.ellipse(hill.x + 5, hill.y + 13, 51, 35, -.12, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 4, rx + 11, ry + 8, -.12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#6f825a';
+      ctx.fillStyle = '#6b3027';
       ctx.beginPath();
-      ctx.ellipse(hill.x, hill.y + 5, 48, 34, -.12, 0, Math.PI * 2);
+      ctx.ellipse(x, y, rx + 5, ry + 4, -.12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#91a66e';
+      ctx.fillStyle = '#e14e2e';
       ctx.beginPath();
-      ctx.ellipse(hill.x - 2, hill.y - 2, 36, 24, -.12, 0, Math.PI * 2);
+      ctx.ellipse(x, y, rx, ry + pulse * .3, -.12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#c1c18b88';
+      ctx.fillStyle = '#ffae4d';
+      ctx.beginPath();
+      ctx.ellipse(x - 3, y - 2, rx * .67, ry * .57 + pulse * .25, -.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe09a';
+      ctx.fillRect(x - 8 + pulse, y - 3, 12, 4);
+      ctx.fillRect(x + rx * .3, y + 3 - pulse, 7, 3);
+      ctx.fillStyle = '#3a3030';
+      for (let i = 0; i < 7; i += 1) {
+        const angle = i * Math.PI * 2 / 7;
+        const px = x + Math.cos(angle) * (rx + 7);
+        const py = y + Math.sin(angle) * (ry + 5);
+        ctx.fillRect(px - 4, py - 3, 9, 7);
+      }
+    }
+  }
+
+  function drawGroundDetails() {
+    const fissures = [
+      [40, 267, 93, 247], [215, 380, 263, 350], [278, 412, 340, 445],
+      [434, 378, 481, 402], [505, 240, 570, 216], [693, 483, 740, 466],
+      [861, 474, 898, 505], [903, 165, 951, 193], [132, 505, 170, 478]
+    ];
+    for (const [x1, y1, x2, y2] of fissures) {
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+      if (isNearPath(midX, midY, 48)) continue;
+      ctx.strokeStyle = '#120e10';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(midX - 7, midY + 3);
+      ctx.lineTo(midX + 5, midY - 5);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.strokeStyle = '#d94f30';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(hill.x - 2, hill.y - 2, 28, 17, -.12, Math.PI * 1.05, Math.PI * 1.85);
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(midX - 7, midY + 3);
+      ctx.lineTo(midX + 5, midY - 5);
+      ctx.lineTo(x2, y2);
       ctx.stroke();
-      ctx.fillStyle = '#e0d1a1';
-      ctx.font = 'bold 8px "DM Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('HIGH GROUND', hill.x, hill.y + 48);
+      ctx.fillStyle = '#ffb34e';
+      ctx.fillRect(midX - 2, midY - 2, 4, 3);
     }
-    ctx.textAlign = 'start';
+
+    const rocks = [
+      [39, 185, 13], [114, 455, 10], [237, 258, 12], [350, 492, 15],
+      [452, 79, 10], [578, 493, 13], [681, 93, 12], [784, 517, 15],
+      [886, 299, 11], [970, 437, 13], [173, 563, 11], [423, 548, 9]
+    ];
+    for (const [x, y, size] of rocks) {
+      if (isNearPath(x, y, 47)) continue;
+      ctx.fillStyle = '#171719';
+      ctx.fillRect(x - size, y + size * .5, size * 2.2, 5);
+      ctx.fillStyle = '#4b4442';
+      ctx.beginPath();
+      ctx.moveTo(x - size, y + size * .4);
+      ctx.lineTo(x - size * .65, y - size * .55);
+      ctx.lineTo(x - size * .08, y - size);
+      ctx.lineTo(x + size * .38, y - size * .55);
+      ctx.lineTo(x + size, y - size * .3);
+      ctx.lineTo(x + size * .72, y + size * .48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#75645a';
+      ctx.fillRect(x - size * .45, y - size * .45, size * .65, 3);
+      ctx.fillStyle = '#282629';
+      ctx.fillRect(x + size * .18, y - size * .25, 3, size * .65);
+    }
+
+    const vents = [[151, 357], [348, 375], [573, 355], [867, 128], [842, 554]];
+    for (const [x, y] of vents) {
+      if (isNearPath(x, y, 48)) continue;
+      ctx.fillStyle = '#181618';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 5, 17, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7b392c';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 12, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff9a45';
+      ctx.fillRect(x - 5, y - 2, 10, 3);
+      ctx.globalAlpha = .3 + (Math.sin(state.visualTime * 2.3 + x) + 1) * .15;
+      ctx.fillStyle = '#f28c55';
+      ctx.beginPath();
+      ctx.arc(x, y - 13 - Math.sin(state.visualTime + y) * 4, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
   }
 
   function drawPath() {
@@ -556,60 +737,67 @@
     ctx.lineJoin = 'round';
     ctx.beginPath();
     path.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
-    ctx.strokeStyle = '#9b8b65';
+    ctx.strokeStyle = '#8d3c2b';
+    ctx.lineWidth = 79;
+    ctx.stroke();
+    ctx.strokeStyle = '#252528';
     ctx.lineWidth = 72;
     ctx.stroke();
-    ctx.strokeStyle = '#b7a77e';
+    ctx.strokeStyle = '#443a38';
     ctx.lineWidth = 62;
     ctx.stroke();
-    ctx.strokeStyle = '#c2b38b';
+    ctx.strokeStyle = '#61504a';
     ctx.lineWidth = 2;
-    ctx.setLineDash([6, 12]);
+    ctx.setLineDash([12, 24]);
+    ctx.stroke();
+    ctx.strokeStyle = '#d88550';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([3, 19]);
+    ctx.stroke();
+    ctx.strokeStyle = '#c2b38b';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([1, 26]);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
   }
 
-  function drawScenery() {
-    const trees = [
-      [75, 58, 1], [92, 82, .72], [302, 65, .85], [330, 78, .65], [503, 63, 1.08],
-      [537, 81, .7], [743, 72, .9], [929, 97, 1.05], [956, 115, .65], [72, 222, .8],
-      [88, 247, .65], [458, 212, .68], [477, 240, .9],
-      [731, 213, 1.03], [761, 230, .7], [954, 344, .82], [936, 371, .68], [74, 384, 1],
-      [103, 413, .7], [283, 407, .93], [300, 439, .7], [518, 509, 1.12], [546, 532, .7],
-      [733, 515, .83], [775, 532, .7], [934, 543, 1.08], [100, 550, .83], [336, 544, .7]
-    ];
-    for (const [x, y, scale] of trees) {
-      ctx.fillStyle = '#42583e44';
-      ctx.beginPath();
-      ctx.ellipse(x + 5, y + 10, 15 * scale, 9 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#496346';
-      ctx.beginPath();
-      ctx.arc(x, y + 4, 12 * scale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#59764a';
-      ctx.beginPath();
-      ctx.arc(x - 4 * scale, y - 2 * scale, 9 * scale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#719056';
-      ctx.beginPath();
-      ctx.arc(x + 3 * scale, y - 5 * scale, 6 * scale, 0, Math.PI * 2);
-      ctx.fill();
+  function drawVolcanicEmbers() {
+    for (let i = 0; i < 18; i += 1) {
+      const x = (i * 173 + 61) % canvas.width;
+      const baseY = (i * 97 + 203) % canvas.height;
+      if (isNearPath(x, baseY, 45)) continue;
+      const drift = state.visualTime * (8 + i % 4 * 3);
+      const y = (baseY - drift + canvas.height) % canvas.height;
+      const pulse = .35 + (Math.sin(state.visualTime * 2 + i * 4) + 1) * .25;
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = i % 3 === 0 ? '#ffd17c' : '#f47742';
+      ctx.fillRect(Math.round(x + Math.sin(state.visualTime + i) * 3), Math.round(y), i % 4 === 0 ? 3 : 2, i % 4 === 0 ? 4 : 2);
     }
-    ctx.fillStyle = '#e9d8a4';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#f3a05b';
     ctx.beginPath();
     ctx.arc(path[0].x + 24, path[0].y, 7, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#d7dfbc';
+    ctx.fillStyle = '#ffd99b';
+    ctx.beginPath();
+    ctx.arc(path[0].x + 24, path[0].y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f2c08a';
     ctx.font = 'bold 9px "DM Sans", sans-serif';
     ctx.fillText('INCOMING', 17, 100);
-    ctx.fillStyle = '#59714d';
+    ctx.fillStyle = '#1c1c20';
     ctx.fillRect(938, 226, 17, 49);
     ctx.fillRect(965, 226, 17, 49);
-    ctx.fillStyle = '#d9e1bd';
+    ctx.fillStyle = '#6e4638';
     ctx.fillRect(934, 217, 51, 11);
     ctx.fillRect(934, 273, 51, 11);
+    ctx.fillStyle = '#d88b53';
+    ctx.fillRect(943, 230, 34, 41);
+    ctx.fillStyle = '#31292a';
+    ctx.fillRect(949, 234, 22, 34);
+    ctx.fillStyle = '#f8bd70';
+    ctx.fillRect(956, 239, 8, 24);
   }
 
   function drawTower(tower) {
