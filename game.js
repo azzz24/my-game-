@@ -9,9 +9,7 @@
     selection: $('#selection-panel'), towerCount: $('#tower-count'), start: $('#start-wave'),
     pause: $('#pause-button'), restart: $('#restart-button'), overlay: $('#game-overlay'),
     overlayTitle: $('#overlay-title'), overlayMessage: $('#overlay-message'),
-    overlayEyebrow: $('#overlay-eyebrow'), overlayAction: $('#overlay-action'),
-    heroMenu: $('#hero-menu'), heroChoices: $('#hero-choices'), heroDetail: $('#hero-detail'),
-    gameOverContent: $('#game-over-content'), gameOverAction: $('#game-over-action'),
+    overlayEyebrow: $('#overlay-eyebrow'), gameOverAction: $('#game-over-action'),
     placementHint: $('#placement-hint'), battleStatus: $('#battle-status'),
     waveBadge: $('#wave-badge'), waveTitle: $('#wave-title'), waveSubtitle: $('#wave-subtitle'),
     nextWaveNumber: $('#next-wave-number'), nextWaveThreat: $('#next-wave-threat'),
@@ -19,90 +17,60 @@
   };
 
   const towersData = {
-    archer: { name: 'Archer Tower', icon: '⌁', cost: 50, damage: 15, range: 138, cooldown: .72, color: '#b5d77f', description: 'Balanced · Single target' },
-    cannon: { name: 'Cannon Tower', icon: '◉', cost: 85, damage: 46, range: 118, cooldown: 1.8, color: '#e1b06d', description: 'Heavy · Splash damage' },
-    ice: { name: 'Frost Tower', icon: '❄', cost: 70, damage: 8, range: 126, cooldown: .92, color: '#92d5df', description: 'Chills · Slows enemies' },
-    laser: { name: 'Arc Tower', icon: 'ϟ', cost: 120, damage: 10, range: 150, cooldown: .2, color: '#dd9ad7', description: 'Rapid · Piercing beam' }
-  };
-  const heroesData = {
-    aurel: {
-      name: 'Aurel', title: 'The Dawn Ranger', role: 'Precision · Long range',
-      mark: 'A', color: '#f1d27f', move: 'Sunlance', moveDescription: 'A bright, accurate shot that deals strong single-target damage.',
-      damage: 23, range: 150, cooldown: .68, slow: 0, slowDuration: 0, poisonDamage: 0, poisonDuration: 0,
-      upgradeCosts: [45, 65, 90, 120, 160],
+    fire: {
+      name: 'Ember Spire', element: 'Fire', icon: '♨', cost: 55, damage: 17, range: 142, cooldown: .78,
+      color: '#f08b54', description: 'Burn passive · Damage over time',
+      passive: 'Burning hits deal 4 damage per second for 2 seconds.',
       upgrades: [
-        { name: 'Tempered Bow', description: 'Sunlance damage +18%.', damageScale: 1.18 },
-        { name: 'Far Horizon', description: 'Attack range +18.', rangeAdd: 18 },
-        { name: 'Quickdraw', description: 'Attack speed +14%.', cooldownScale: .86 },
-        { name: 'Marked Prey', description: 'Sunlance damage +22%.', damageScale: 1.22 },
-        { name: 'Comet Arrow', description: 'Unlocks a piercing comet burst that scorches nearby enemies.', special: 'comet' }
+        { name: 'Kindled Core', damageScale: 1.14, description: 'Attack damage +14%.' },
+        { name: 'Blazing Reach', rangeAdd: 12, description: 'Attack range +12.' },
+        { name: 'Solar Flare', special: 'flare', rangeAdd: 12, description: 'Unlock a fiery splash attack with a 58px blast radius.' },
+        { name: 'Hotter Cinders', burnScale: 1.5, description: 'Burn damage +50%.' },
+        { name: 'Inferno Focus', damageScale: 1.24, description: 'Attack damage +24%.' }
       ],
-      special: { name: 'Comet Arrow', cooldown: 8, multiplier: 2.7, radius: 48, color: '#f5cb70' }
+      special: { name: 'Solar Flare', cooldown: 5.5, multiplier: 1.65, radius: 58, color: '#ff8b38' }
     },
-    mirelle: {
-      name: 'Mirelle', title: 'The Briar Keeper', role: 'Control · Damage over time',
-      mark: 'M', color: '#a9d894', move: 'Bramble Pin', moveDescription: 'A thorn dart slows its target and leaves a damaging poison.',
-      damage: 14, range: 132, cooldown: .82, slow: .28, slowDuration: 1.1, poisonDamage: 4, poisonDuration: 2.4,
-      upgradeCosts: [45, 65, 90, 120, 160],
+    water: {
+      name: 'Tide Shrine', element: 'Water', icon: '◉', cost: 60, damage: 12, range: 136, cooldown: .7,
+      color: '#63c9e6', description: 'Slow passive · Control the lane',
+      passive: 'Water hits slow enemies by 28% for 1.3 seconds.',
       upgrades: [
-        { name: 'Deep Thorns', description: 'Bramble Pin damage +18%.', damageScale: 1.18 },
-        { name: 'Clinging Vines', description: 'Slow strength and duration improve.', slowAdd: .12, slowDurationAdd: .45 },
-        { name: 'Wider Boughs', description: 'Attack range +16.', rangeAdd: 16 },
-        { name: 'Bitter Sap', description: 'Poison damage +45%.', poisonScale: 1.45 },
-        { name: 'Briar Bloom', description: 'Unlocks a burst of thorns that poisons and roots a group.', special: 'bloom' }
+        { name: 'Current Flow', cooldownScale: .9, description: 'Attack speed +11%.' },
+        { name: 'Deep Pool', damageScale: 1.16, description: 'Attack damage +16%.' },
+        { name: 'Tidal Pulse', special: 'pulse', rangeAdd: 12, description: 'Unlock a broad water wave with a 72px splash radius.' },
+        { name: 'Undertow', slowAdd: .16, slowDurationAdd: .7, description: 'Slow becomes stronger and lasts longer.' },
+        { name: 'Crashing Wave', damageScale: 1.25, description: 'Attack damage +25%.' }
       ],
-      special: { name: 'Briar Bloom', cooldown: 9, multiplier: 1.9, radius: 76, color: '#a7d685' }
+      special: { name: 'Tidal Pulse', cooldown: 5.8, multiplier: 1.4, radius: 72, color: '#8de8f4' }
     },
-    tovan: {
-      name: 'Tovan', title: 'The Highridge Warden', role: 'Hill unit · Ground control',
-      mark: 'T', color: '#d7bd85', move: 'Ridgebreaker', moveDescription: 'Hurls a heavy stone; from a hill, attacks reach farther and hit harder.',
-      damage: 32, range: 128, cooldown: 1.08, slow: 0, slowDuration: 0, poisonDamage: 0, poisonDuration: 0,
-      hillBonus: 1.3, hillRangeBonus: 18,
-      upgradeCosts: [45, 65, 90, 120, 160],
+    earth: {
+      name: 'Stoneheart', element: 'Earth', icon: '⬡', cost: 65, damage: 25, range: 122, cooldown: 1.25,
+      color: '#c9a16a', description: 'Rock passive · Grows stronger each wave',
+      passive: 'Gain 4% damage per wave since placement, up to 20%.',
       upgrades: [
-        { name: 'Sure Footing', description: 'Ridgebreaker damage +20%.', damageScale: 1.2 },
-        { name: 'High Ground', description: 'Hill damage bonus increases.', hillBonusAdd: .18 },
-        { name: 'Lookout', description: 'Attack range +16.', rangeAdd: 16 },
-        { name: 'Granite Grip', description: 'Attack speed +12%.', cooldownScale: .88 },
-        { name: 'Mountain Quake', description: 'Unlocks a ground-shaking blast that stuns nearby enemies.', special: 'quake' }
+        { name: 'Granite Edge', damageScale: 1.18, description: 'Attack damage +18%.' },
+        { name: 'Fault Finder', rangeAdd: 14, description: 'Attack range +14.' },
+        { name: 'Seismic Break', special: 'quake', rangeAdd: 12, description: 'Unlock a ground-shaking blast with an 82px radius.' },
+        { name: 'Heavy Strata', cooldownScale: .9, description: 'Attack speed +11%.' },
+        { name: 'Deep Bedrock', damageScale: 1.3, description: 'Attack damage +30%.' }
       ],
-      special: { name: 'Mountain Quake', cooldown: 9, multiplier: 2.5, radius: 88, color: '#d2ad71' }
+      special: { name: 'Seismic Break', cooldown: 6.2, multiplier: 1.85, radius: 82, color: '#e0b36f' }
+    },
+    wind: {
+      name: 'Gale Monolith', element: 'Wind', icon: '〰', cost: 60, damage: 14, range: 150, cooldown: .58,
+      color: '#9dde9a', description: 'Poison passive · Lingering damage',
+      passive: 'Wind hits poison enemies for 3 damage per second for 2.5 seconds.',
+      upgrades: [
+        { name: 'Swift Draft', cooldownScale: .88, description: 'Attack speed +14%.' },
+        { name: 'Crosswind', rangeAdd: 12, description: 'Attack range +12.' },
+        { name: 'Cyclone Ring', special: 'cyclone', rangeAdd: 12, description: 'Unlock a swirling poison storm with a 68px radius.' },
+        { name: 'Virulent Air', poisonScale: 1.5, description: 'Poison damage +50%.' },
+        { name: 'Sky Rend', damageScale: 1.28, description: 'Attack damage +28%.' }
+      ],
+      special: { name: 'Cyclone Ring', cooldown: 5.4, multiplier: 1.5, radius: 68, color: '#a8edaa' }
     }
   };
-  const heroSprites = {
-    aurel: {
-      colors: { H: '#a85638', S: '#f0be91', E: '#273542', C: '#3e7880', T: '#e8bd63', B: '#514239', O: '#283039' },
-      pixels: [
-        '....OOOO....', '...OHHHHO...', '..OHHHHHHO..', '..OHHTHHHO..',
-        '..OHSSSSHO..', '..OHSEESHO..', '...OSSSSO...', '...OCCCCO...',
-        '..OCCCTCCO..', '..OCCCTCCO..', '...OCCCOO...', '...OCCCOO...',
-        '...OBBBO....', '..OBBB..OO..', '..OBB...BO..', '.OOO.....OO.'
-      ]
-    },
-    mirelle: {
-      colors: { H: '#60946c', M: '#60946c', S: '#f0c5a1', E: '#30463b', C: '#83b978', T: '#d8d2a0', B: '#574636', O: '#283a35', W: '#d7e8ba' },
-      pixels: [
-        '....OOOO....', '...OMMMMO...', '..OMMMMMMOO.', '..OMMTMMMO..',
-        '..OMSSSSMO..', '..OMSEESMO..', '...OSSSSO...', '...OCCCCO...',
-        '..OCCCTCCO..', '..OCCWWCCO..', '...OCCWCO...', '...OCCWCO...',
-        '...OBBBO....', '..OBBB..OO..', '..OBB...BO..', '.OOO.....OO.'
-      ]
-    },
-    tovan: {
-      colors: { H: '#414653', D: '#414653', S: '#dcae88', E: '#292b35', C: '#657584', T: '#d49b58', B: '#403a39', O: '#292c36', R: '#927b59' },
-      pixels: [
-        '....OOOO....', '...ODDDDO...', '..ODDDDDDO..', '..ODDTTDDO..',
-        '..ODSSSSDO..', '..ODSEESDO..', '...OSSSSO...', '...OCCCCO...',
-        '..OCTCTCCO..', '..OCTCTCCO..', '...OCCCOO...', '...OCCCOO...',
-        '...OBBBO....', '..OBBB..OO..', '..OBB...BO..', '.OOO.....OO.'
-      ]
-    }
-  };
-  const hills = [
-    { x: 300, y: 220, radius: 35 },
-    { x: 520, y: 365, radius: 35 },
-    { x: 742, y: 337, radius: 35 }
-  ];
+  const towerUpgradeCosts = [35, 50, 70, 95, 125];
   const path = [
     { x: -28, y: 120 }, { x: 180, y: 120 }, { x: 180, y: 300 },
     { x: 390, y: 300 }, { x: 390, y: 140 }, { x: 630, y: 140 },
@@ -112,68 +80,20 @@
   const state = {
     coins: 150, lives: 20, wave: 0, towers: [], enemies: [], projectiles: [], effects: [],
     selectedBuild: null, selectedTower: null, mouse: { x: -100, y: -100 },
-    active: false, paused: false, gameOver: false, menuOpen: true, heroChosen: null,
-    selectedHeroMenu: null, spawnQueue: [], spawnTimer: 0, breakTimer: 0,
+    active: false, paused: false, gameOver: false,
+    spawnQueue: [], spawnTimer: 0, breakTimer: 0,
     lastTime: 0, nextEnemyId: 0, hoverTower: null, uiTimer: 0
   };
 
   function getUnitData(unit) {
-    return unit.heroId ? heroesData[unit.heroId] : towersData[unit.type];
+    return towersData[unit.type];
   }
 
-  function heroSpriteMarkup(heroId) {
-    const sprite = heroSprites[heroId];
-    const pixels = [];
-    sprite.pixels.forEach((row, y) => {
-      [...row].forEach((pixel, x) => {
-        const color = sprite.colors[pixel];
-        if (color) pixels.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>`);
-      });
-    });
-    return `<svg viewBox="0 0 12 16" aria-hidden="true" shape-rendering="crispEdges">${pixels.join('')}</svg>`;
-  }
-
-  function renderHeroMenu() {
-    ui.heroChoices.innerHTML = '';
-    ui.overlayAction.disabled = !state.selectedHeroMenu;
-    Object.entries(heroesData).forEach(([id, hero]) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `hero-choice${state.selectedHeroMenu === id ? ' selected' : ''}`;
-      button.setAttribute('aria-pressed', String(state.selectedHeroMenu === id));
-      button.innerHTML = `<span class="hero-avatar ${id}">${heroSpriteMarkup(id)}</span><strong>${hero.name}</strong><span class="hero-role">${hero.title}</span><small>${hero.role}<br>${hero.move}: ${hero.moveDescription}</small>`;
-      button.addEventListener('click', () => {
-        state.selectedHeroMenu = id;
-        ui.heroDetail.innerHTML = `<strong>${hero.move}:</strong> ${hero.moveDescription} <strong>· Upgrade 5:</strong> ${hero.upgrades[4].description}`;
-        ui.overlayAction.disabled = false;
-        ui.overlayAction.innerHTML = `DEPLOY ${hero.name.toUpperCase()} <span>→</span>`;
-        renderHeroMenu();
-      });
-      ui.heroChoices.append(button);
-    });
-  }
-
-  function deployHero() {
-    const heroId = state.selectedHeroMenu;
-    if (!heroId || state.heroChosen) return;
-    const data = heroesData[heroId];
-    const startPoint = heroId === 'tovan' ? hills[0] : heroId === 'aurel' ? { x: 300, y: 380 } : { x: 520, y: 230 };
-    const hero = {
-      id: `hero-${heroId}`, type: 'hero', heroId, x: startPoint.x, y: startPoint.y,
-      damage: data.damage, range: data.range, cooldown: data.cooldown, timer: .2,
-      slow: data.slow, slowDuration: data.slowDuration, poisonDamage: data.poisonDamage,
-      poisonDuration: data.poisonDuration, hillBonus: data.hillBonus || 1,
-      hillRangeBonus: data.hillRangeBonus || 0, onHill: heroId === 'tovan', upgradeCount: 0, level: 1,
-      specialTimer: 4
-    };
-    state.heroChosen = heroId;
-    state.towers.push(hero);
-    state.selectedTower = hero.id;
-    state.menuOpen = false;
-    document.body.classList.remove('hero-menu-open');
-    ui.heroMenu.classList.add('hidden');
-    ui.overlay.classList.add('hidden');
-    refreshUI();
+  function getTowerDamage(tower) {
+    const waveBonus = tower.type === 'earth'
+      ? Math.min(.2, Math.max(0, state.wave - tower.placedWave) * .04)
+      : 0;
+    return tower.damage * (1 + waveBonus);
   }
 
   function renderShop() {
@@ -182,10 +102,10 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `tower-card${state.selectedBuild === type ? ' selected' : ''}${state.coins < tower.cost ? ' unaffordable' : ''}`;
-      button.setAttribute('aria-label', `Select ${tower.name}, costs ${tower.cost} coins`);
-      button.innerHTML = `<span class="tower-art ${type}">${tower.icon}</span><span class="tower-card-copy"><strong>${tower.name}</strong><small>${tower.description}</small></span><span class="tower-price">◈ ${tower.cost}</span>`;
+      button.setAttribute('aria-label', `Select ${tower.element} tower, costs ${tower.cost} coins`);
+      button.innerHTML = `<span class="tower-art ${type}">${tower.icon}</span><span class="tower-card-copy"><strong>${tower.element} · ${tower.name}</strong><small>${tower.description}</small></span><span class="tower-price">◈ ${tower.cost}</span>`;
       button.addEventListener('click', () => {
-        if (state.coins < tower.cost) return;
+        if (state.coins < tower.cost || state.gameOver) return;
         state.selectedBuild = state.selectedBuild === type ? null : type;
         state.selectedTower = null;
         renderShop();
@@ -204,24 +124,20 @@
       return;
     }
     const data = getUnitData(tower);
-    if (tower.heroId) {
-      const maxed = tower.upgradeCount >= 5;
-      const nextUpgrade = data.upgrades[tower.upgradeCount];
-      const cost = data.upgradeCosts[tower.upgradeCount];
-      const special = maxed ? `<div class="hero-special"><strong>✦ ${data.special.name}</strong><span>${data.upgrades[4].description}</span></div>` : '';
-      ui.selection.innerHTML = `<div class="selected-tower-head"><span class="hero-avatar ${tower.heroId}">${heroSpriteMarkup(tower.heroId)}</span><span><strong>${data.name} · HERO</strong><small>${data.title} · ${tower.upgradeCount}/5 UPGRADES</small></span></div>
-        <div class="hero-move"><strong>${data.move}</strong><span>${data.moveDescription}</span></div>
-        <div class="tower-stats"><span>Damage<strong>${Math.round(tower.damage)}</strong></span><span>Range<strong>${Math.round(tower.range + (tower.onHill ? tower.hillRangeBonus : 0))}</strong></span><span>Fire rate<strong>${(1 / tower.cooldown).toFixed(1)}/s</strong></span></div>
-        ${nextUpgrade ? `<div class="hero-next-upgrade"><strong>UP NEXT · ${nextUpgrade.name}</strong><span>${nextUpgrade.description}</span></div>` : special}
-        <button class="upgrade-button" type="button" ${maxed || state.coins < cost ? 'disabled' : ''}><span>${maxed ? 'ALL UPGRADES COMPLETE' : `⬆ UPGRADE ${tower.upgradeCount + 1}/5`}</span><span>${maxed ? '★' : `◈ ${cost}`}</span></button>`;
-      ui.selection.querySelector('.upgrade-button').addEventListener('click', upgradeSelected);
-      return;
-    }
-    const upgradeCost = Math.round(data.cost * (.72 + tower.level * .43));
-    const maxed = tower.level >= 5;
-    ui.selection.innerHTML = `<div class="selected-tower-head"><span class="tower-art ${tower.type}">${data.icon}</span><span><strong>${data.name}</strong><small>LEVEL ${tower.level}</small></span></div>
-      <div class="tower-stats"><span>Damage<strong>${Math.round(tower.damage)}</strong></span><span>Range<strong>${Math.round(tower.range)}</strong></span><span>Fire rate<strong>${(1 / tower.cooldown).toFixed(1)}/s</strong></span></div>
-      <button class="upgrade-button" type="button" ${maxed || state.coins < upgradeCost ? 'disabled' : ''}><span>${maxed ? 'MAX LEVEL' : '⬆ UPGRADE TOWER'}</span><span>${maxed ? '★' : `◈ ${upgradeCost}`}</span></button>
+    const maxed = tower.upgradeCount >= data.upgrades.length;
+    const nextUpgrade = data.upgrades[tower.upgradeCount];
+    const upgradeCost = towerUpgradeCosts[tower.upgradeCount];
+    const specialInfo = tower.specialUnlocked
+      ? `<div class="element-detail special-detail"><strong>✦ ${data.special.name} · AOE ${data.special.radius}px</strong><span>${nextUpgrade ? 'Automatic splash attack is ready to charge.' : 'Elemental splash attack unlocked at upgrade 3.'}</span></div>`
+      : `<div class="element-detail next-upgrade"><strong>UPGRADE ${tower.upgradeCount + 1}${tower.upgradeCount === 1 ? ' · NEW ATTACK' : ''}: ${nextUpgrade.name}</strong><span>${nextUpgrade.description}</span></div>`;
+    const passiveValue = tower.type === 'earth'
+      ? `${Math.round(tower.waveBonus * 100)}% wave bonus · max 20%`
+      : data.passive;
+    ui.selection.innerHTML = `<div class="selected-tower-head"><span class="tower-art ${tower.type}">${data.icon}</span><span><strong>${data.element} · ${data.name}</strong><small>UPGRADE ${tower.upgradeCount}/5${tower.type === 'earth' ? ` · PLACED WAVE ${tower.placedWave + 1}` : ''}</small></span></div>
+      <div class="element-detail passive-detail"><strong>${data.element} PASSIVE</strong><span>${passiveValue}</span></div>
+      <div class="tower-stats"><span>Damage<strong>${Math.round(getTowerDamage(tower))}</strong></span><span>Range<strong>${Math.round(tower.range)}</strong></span><span>${tower.specialUnlocked ? 'AoE' : 'Fire rate'}<strong>${tower.specialUnlocked ? `${data.special.radius}px` : `${(1 / tower.cooldown).toFixed(1)}/s`}</strong></span></div>
+      ${specialInfo}
+      <button class="upgrade-button" type="button" ${maxed || state.coins < upgradeCost ? 'disabled' : ''}><span>${maxed ? 'ALL UPGRADES COMPLETE' : `⬆ UPGRADE ${tower.upgradeCount + 1}/5`}</span><span>${maxed ? '★' : `◈ ${upgradeCost}`}</span></button>
       <button class="sell-button" type="button">Sell tower · +${Math.floor(data.cost * .6)} ◈</button>`;
     ui.selection.querySelector('.upgrade-button').addEventListener('click', upgradeSelected);
     ui.selection.querySelector('.sell-button').addEventListener('click', sellSelected);
@@ -234,7 +150,7 @@
     ui.towerCount.textContent = `${state.towers.length} BUILT`;
     renderShop();
     renderSelection();
-    ui.start.disabled = !state.heroChosen || state.active || state.gameOver || state.paused;
+    ui.start.disabled = state.active || state.gameOver || state.paused;
     ui.start.innerHTML = state.wave === 0 ? 'START WAVE <span>→</span>' : 'START NEXT WAVE <span>→</span>';
     ui.pause.textContent = state.paused ? '▶' : 'Ⅱ';
     ui.pause.setAttribute('aria-label', state.paused ? 'Resume game' : 'Pause game');
@@ -255,7 +171,7 @@
   }
 
   function startWave() {
-    if (!state.heroChosen || state.active || state.gameOver || state.paused) return;
+    if (state.active || state.gameOver || state.paused) return;
     state.wave += 1;
     state.active = true;
     state.breakTimer = 0;
@@ -295,34 +211,24 @@
   function upgradeSelected() {
     const tower = state.towers.find((item) => item.id === state.selectedTower);
     if (!tower) return;
-    if (tower.heroId) {
-      if (tower.upgradeCount >= 5) return;
-      const data = heroesData[tower.heroId];
-      const upgrade = data.upgrades[tower.upgradeCount];
-      const cost = data.upgradeCosts[tower.upgradeCount];
-      if (state.coins < cost) return;
-      state.coins -= cost;
-      tower.upgradeCount += 1;
-      tower.level = tower.upgradeCount + 1;
-      if (upgrade.damageScale) tower.damage *= upgrade.damageScale;
-      if (upgrade.rangeAdd) tower.range += upgrade.rangeAdd;
-      if (upgrade.cooldownScale) tower.cooldown *= upgrade.cooldownScale;
-      if (upgrade.slowAdd) tower.slow = Math.min(.78, tower.slow + upgrade.slowAdd);
-      if (upgrade.slowDurationAdd) tower.slowDuration += upgrade.slowDurationAdd;
-      if (upgrade.poisonScale) tower.poisonDamage *= upgrade.poisonScale;
-      if (upgrade.hillBonusAdd) tower.hillBonus += upgrade.hillBonusAdd;
-      if (upgrade.special) tower.specialUnlocked = true;
-      refreshUI();
-      return;
-    }
-    if (tower.level >= 5) return;
-    const cost = Math.round(towersData[tower.type].cost * (.72 + tower.level * .43));
+    if (tower.upgradeCount >= towersData[tower.type].upgrades.length) return;
+    const data = towersData[tower.type];
+    const upgrade = data.upgrades[tower.upgradeCount];
+    const cost = towerUpgradeCosts[tower.upgradeCount];
     if (state.coins < cost) return;
     state.coins -= cost;
-    tower.level += 1;
-    tower.damage *= 1.3;
-    tower.range += 9;
-    tower.cooldown *= .91;
+    tower.upgradeCount += 1;
+    if (upgrade.damageScale) tower.damage *= upgrade.damageScale;
+    if (upgrade.rangeAdd) tower.range += upgrade.rangeAdd;
+    if (upgrade.cooldownScale) tower.cooldown *= upgrade.cooldownScale;
+    if (upgrade.burnScale) tower.burnDamage *= upgrade.burnScale;
+    if (upgrade.slowAdd) tower.slow = Math.min(.78, tower.slow + upgrade.slowAdd);
+    if (upgrade.slowDurationAdd) tower.slowDuration += upgrade.slowDurationAdd;
+    if (upgrade.poisonScale) tower.poisonDamage *= upgrade.poisonScale;
+    if (upgrade.special) {
+      tower.specialUnlocked = true;
+      tower.specialTimer = .7;
+    }
     refreshUI();
   }
 
@@ -364,7 +270,12 @@
         state.coins -= data.cost;
         const tower = {
           id: `${Date.now()}-${Math.random()}`, type: state.selectedBuild, x: point.x, y: point.y,
-          damage: data.damage, range: data.range, cooldown: data.cooldown, timer: .2, level: 1
+            damage: data.damage, range: data.range, cooldown: data.cooldown, timer: .2,
+            upgradeCount: 0, placedWave: state.wave, waveBonus: 0,
+            burnDamage: data.element === 'Fire' ? 4 : 0, burnDuration: data.element === 'Fire' ? 2 : 0,
+            slow: data.element === 'Water' ? .28 : 0, slowDuration: data.element === 'Water' ? 1.3 : 0,
+            poisonDamage: data.element === 'Wind' ? 3 : 0, poisonDuration: data.element === 'Wind' ? 2.5 : 0,
+            specialUnlocked: false, specialTimer: 0
         };
         state.towers.push(tower);
         state.selectedTower = tower.id;
@@ -411,6 +322,10 @@
       enemy.poisonDamage = Math.max(enemy.poisonDamage || 0, options.poisonDamage);
       enemy.poisonTimer = Math.max(enemy.poisonTimer || 0, options.poisonDuration || 2.5);
     }
+    if (options.burnDamage) {
+      enemy.burnDamage = Math.max(enemy.burnDamage || 0, options.burnDamage);
+      enemy.burnTimer = Math.max(enemy.burnTimer || 0, options.burnDuration || 2);
+    }
     if (options.stun) {
       enemy.stunTimer = Math.max(enemy.stunTimer || 0, options.stun);
     }
@@ -424,81 +339,53 @@
 
   function updateTowers(dt) {
     for (const tower of state.towers) {
-      const isHero = Boolean(tower.heroId);
       const data = getUnitData(tower);
       tower.timer -= dt;
-      if (isHero && tower.specialUnlocked) tower.specialTimer -= dt;
-      const effectiveRange = tower.range + (isHero && tower.onHill ? tower.hillRangeBonus : 0);
-      const target = state.enemies.filter((enemy) => Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= effectiveRange)
+      if (tower.specialUnlocked) tower.specialTimer -= dt;
+      tower.waveBonus = tower.type === 'earth'
+        ? Math.min(.2, Math.max(0, state.wave - tower.placedWave) * .04)
+        : 0;
+      const target = state.enemies.filter((enemy) => Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= tower.range)
         .sort((a, b) => b.segment - a.segment || b.progress - a.progress)[0];
       if (!target) continue;
-      if (isHero && tower.specialUnlocked && tower.specialTimer <= 0) {
-        fireHeroSpecial(tower, target);
+      if (tower.specialUnlocked && tower.specialTimer <= 0) {
+        fireElementalSpecial(tower, target);
         tower.specialTimer = data.special.cooldown;
         continue;
       }
       if (tower.timer > 0) continue;
       tower.timer = tower.cooldown;
-      const damage = tower.damage * (isHero && tower.onHill ? tower.hillBonus : 1);
-      if (!isHero && tower.type === 'laser') {
-        const kills = damageEnemy(target, damage);
-        state.projectiles.push({ x: target.x, y: target.y, fromX: tower.x, fromY: tower.y, life: .12, maxLife: .12, color: data.color, beam: true });
-        if (kills) state.enemies = state.enemies.filter((enemy) => enemy.id !== target.id);
-      } else {
-        state.projectiles.push({
-          x: tower.x, y: tower.y, targetId: target.id, damage, speed: !isHero && tower.type === 'cannon' ? 280 : isHero ? 500 : 420,
-          color: data.color, heroId: isHero ? tower.heroId : null,
-          slow: isHero ? tower.slow : tower.type === 'ice' ? .48 : 0,
-          slowDuration: isHero ? tower.slowDuration : 1.15,
-          poisonDamage: isHero ? tower.poisonDamage : 0, poisonDuration: isHero ? tower.poisonDuration : 0,
-          splash: !isHero && tower.type === 'cannon' ? 49 : 0,
-          radius: !isHero && tower.type === 'cannon' ? 5 : 3
-        });
-      }
+      state.projectiles.push({
+        x: tower.x, y: tower.y, targetId: target.id, damage: getTowerDamage(tower), speed: 440,
+        color: data.color, element: tower.type, slow: tower.slow,
+        slowDuration: tower.slowDuration, poisonDamage: tower.poisonDamage,
+        poisonDuration: tower.poisonDuration, burnDamage: tower.burnDamage,
+        burnDuration: tower.burnDuration, radius: 4
+      });
     }
   }
 
-  function drawHeroSprite(heroId, centerX, feetY, pixelSize) {
-    const sprite = heroSprites[heroId];
-    const width = sprite.pixels[0].length;
-    const left = Math.round(centerX - width * pixelSize / 2);
-    const top = Math.round(feetY - sprite.pixels.length * pixelSize);
-    sprite.pixels.forEach((row, y) => {
-      [...row].forEach((pixel, x) => {
-        const color = sprite.colors[pixel];
-        if (color) {
-          ctx.fillStyle = color;
-          ctx.fillRect(left + x * pixelSize, top + y * pixelSize, pixelSize, pixelSize);
-        }
-      });
-    });
-  }
-
-  function fireHeroSpecial(hero, target) {
-    const data = heroesData[hero.heroId];
+  function fireElementalSpecial(tower, target) {
+    const data = towersData[tower.type];
     const special = data.special;
     const center = { x: target.x, y: target.y };
     for (const enemy of [...state.enemies]) {
       if (Math.hypot(enemy.x - center.x, enemy.y - center.y) > special.radius) continue;
-      let options = {};
-      let slow = 0;
-      const terrainBonus = hero.heroId === 'tovan' && hero.onHill ? hero.hillBonus : 1;
-      if (special.name === 'Comet Arrow') {
-        slow = .28;
-        options = { slowDuration: 1.4 };
-      } else if (special.name === 'Briar Bloom') {
-        slow = .72;
-        options = { slowDuration: 2.4, poisonDamage: hero.poisonDamage * 2.2, poisonDuration: 4 };
-      } else {
-        options = { stun: 1.1 };
-      }
-      if (damageEnemy(enemy, hero.damage * terrainBonus * special.multiplier, slow, options)) {
+      const options = {
+        slowDuration: tower.slowDuration * 1.5,
+        poisonDamage: tower.type === 'wind' ? tower.poisonDamage * 2 : 0,
+        poisonDuration: tower.poisonDuration * 1.5,
+        burnDamage: tower.type === 'fire' ? tower.burnDamage * 2 : 0,
+        burnDuration: tower.burnDuration * 1.5
+      };
+      const slow = tower.type === 'water' ? Math.min(.8, tower.slow + .2) : 0;
+      if (damageEnemy(enemy, getTowerDamage(tower) * special.multiplier, slow, options)) {
         state.enemies = state.enemies.filter((item) => item.id !== enemy.id);
       }
     }
     state.effects.push({
       x: center.x, y: center.y, radius: special.radius, life: .48, maxLife: .48,
-      color: special.color, label: special.name, kind: hero.heroId, sourceX: hero.x, sourceY: hero.y
+      color: special.color, label: special.name, kind: tower.type
     });
   }
 
@@ -530,7 +417,9 @@
         } else if (damageEnemy(target, projectile.damage, projectile.slow, {
           slowDuration: projectile.slowDuration,
           poisonDamage: projectile.poisonDamage,
-          poisonDuration: projectile.poisonDuration
+          poisonDuration: projectile.poisonDuration,
+          burnDamage: projectile.burnDamage,
+          burnDuration: projectile.burnDuration
         })) {
           state.enemies = state.enemies.filter((enemy) => enemy.id !== target.id);
         }
@@ -561,6 +450,13 @@
         if (enemy.poisonTimer > 0) {
           enemy.poisonTimer -= dt;
           if (damageEnemy(enemy, enemy.poisonDamage * dt, 0, { silent: true })) {
+            state.enemies.splice(i, 1);
+            continue;
+          }
+        }
+        if (enemy.burnTimer > 0) {
+          enemy.burnTimer -= dt;
+          if (damageEnemy(enemy, enemy.burnDamage * dt, 0, { silent: true })) {
             state.enemies.splice(i, 1);
             continue;
           }
@@ -599,8 +495,6 @@
   function endGame() {
     state.gameOver = true;
     state.active = false;
-    ui.heroMenu.classList.add('hidden');
-    ui.gameOverContent.classList.remove('hidden');
     ui.overlay.classList.remove('hidden');
     ui.overlayEyebrow.textContent = 'THE PASS HAS FALLEN';
     ui.overlayTitle.textContent = 'Your realm needs you.';
@@ -722,10 +616,9 @@
     const data = getUnitData(tower);
     const selected = tower.id === state.selectedTower;
     const hovered = state.hoverTower === tower.id;
-    const range = tower.range + (tower.heroId && tower.onHill ? tower.hillRangeBonus : 0);
     if (selected || hovered) {
       ctx.beginPath();
-      ctx.arc(tower.x, tower.y, range, 0, Math.PI * 2);
+      ctx.arc(tower.x, tower.y, tower.range, 0, Math.PI * 2);
       ctx.fillStyle = `${data.color}1b`;
       ctx.fill();
       ctx.strokeStyle = `${data.color}aa`;
@@ -734,40 +627,50 @@
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    if (tower.heroId) {
-      ctx.fillStyle = '#28372977';
-      ctx.beginPath();
-      ctx.ellipse(tower.x, tower.y + 19, 17, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawHeroSprite(tower.heroId, tower.x, tower.y - 2, 3);
-    } else {
-      ctx.fillStyle = '#28372977';
-      ctx.beginPath();
-      ctx.ellipse(tower.x, tower.y + 13, 20, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = selected ? '#f0d992' : '#655e47';
-      ctx.beginPath();
-      ctx.arc(tower.x, tower.y, 17, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = data.color;
-      ctx.beginPath();
-      ctx.arc(tower.x, tower.y, 12.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#23302d';
-      ctx.beginPath();
-      ctx.arc(tower.x, tower.y, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#eff2d6';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(tower.x - 6, tower.y - 7);
-      ctx.lineTo(tower.x + 6, tower.y + 7);
-      ctx.stroke();
-    }
-    if ((tower.heroId && tower.upgradeCount > 0) || (!tower.heroId && tower.level > 1)) {
+    drawElementalTower(tower, selected);
+    if (tower.upgradeCount > 0) {
       ctx.fillStyle = '#f2d578';
       ctx.font = 'bold 9px "DM Sans", sans-serif';
-      ctx.fillText(`★${tower.heroId ? tower.upgradeCount : tower.level}`, tower.x + 10, tower.y - 11);
+      ctx.fillText(`★${tower.upgradeCount}`, tower.x + 13, tower.y - 13);
+    }
+  }
+
+  function drawElementalTower(tower, selected = false) {
+    const data = getUnitData(tower);
+    const x = Math.round(tower.x);
+    const y = Math.round(tower.y);
+    ctx.fillStyle = '#28372977';
+    ctx.fillRect(x - 15, y + 10, 30, 5);
+    ctx.fillStyle = selected ? '#f0d992' : '#514d42';
+    ctx.fillRect(x - 13, y + 5, 26, 6);
+    ctx.fillStyle = '#74674f';
+    ctx.fillRect(x - 10, y + 1, 20, 5);
+    ctx.fillStyle = '#29352f';
+    ctx.fillRect(x - 10, y - 17, 20, 20);
+    ctx.fillStyle = data.color;
+    ctx.fillRect(x - 7, y - 14, 14, 14);
+    ctx.fillStyle = '#f1ead4';
+    if (tower.type === 'fire') {
+      ctx.fillRect(x - 2, y - 13, 4, 8);
+      ctx.fillRect(x - 5, y - 9, 3, 5);
+      ctx.fillRect(x + 2, y - 8, 3, 5);
+    } else if (tower.type === 'water') {
+      ctx.fillRect(x - 1, y - 13, 3, 3);
+      ctx.fillRect(x - 4, y - 10, 9, 3);
+      ctx.fillRect(x - 2, y - 7, 5, 3);
+    } else if (tower.type === 'earth') {
+      ctx.fillRect(x - 4, y - 11, 8, 7);
+      ctx.fillRect(x - 2, y - 13, 4, 2);
+    } else {
+      ctx.fillRect(x - 6, y - 9, 4, 3);
+      ctx.fillRect(x - 2, y - 12, 4, 3);
+      ctx.fillRect(x + 2, y - 9, 4, 3);
+      ctx.fillRect(x - 2, y - 6, 4, 3);
+    }
+    if (tower.specialUnlocked) {
+      ctx.strokeStyle = `${data.color}aa`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 17, y - 21, 34, 39);
     }
   }
 
@@ -829,52 +732,59 @@
     for (const effect of state.effects) {
       const progress = 1 - effect.life / effect.maxLife;
       const fade = 1 - progress;
-      if (effect.kind === 'aurel') {
+      if (effect.kind === 'fire') {
         ctx.globalAlpha = fade;
-        ctx.strokeStyle = effect.color;
-        ctx.lineWidth = 5 * fade + 1;
-        ctx.beginPath();
-        ctx.moveTo(effect.sourceX, effect.sourceY - 4);
-        ctx.lineTo(effect.x, effect.y);
-        ctx.stroke();
-        for (let i = 0; i < 8; i += 1) {
-          const angle = i * Math.PI / 4 + progress * 1.4;
-          const distance = effect.radius * (.45 + progress * .45);
-          ctx.fillStyle = i % 2 ? '#fff0bd' : effect.color;
-          ctx.fillRect(effect.x + Math.cos(angle) * distance - 2, effect.y + Math.sin(angle) * distance - 2, 4, 4);
+        for (let i = 0; i < 12; i += 1) {
+          const angle = i * Math.PI / 6;
+          const distance = effect.radius * (.3 + progress * .7);
+          const size = 5 + (i % 3) * 2;
+          ctx.fillStyle = i % 2 ? '#ffd178' : '#f06e39';
+          ctx.fillRect(effect.x + Math.cos(angle) * distance - size / 2, effect.y + Math.sin(angle) * distance - size / 2, size, size);
         }
         ctx.globalAlpha = 1;
-      } else if (effect.kind === 'mirelle') {
+      } else if (effect.kind === 'water') {
         ctx.globalAlpha = fade;
-        for (let i = 0; i < 10; i += 1) {
-          const angle = i * Math.PI * 2 / 10;
-          const distance = effect.radius * (.2 + progress * .72);
+        for (let ring = 0; ring < 4; ring += 1) {
+          ctx.strokeStyle = ring % 2 ? '#c1f5f2' : effect.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(effect.x, effect.y, effect.radius * (.25 + progress * .7) + ring * 5, effect.radius * (.16 + progress * .42) + ring * 4, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      } else if (effect.kind === 'earth') {
+        ctx.globalAlpha = fade;
+        for (let i = 0; i < 9; i += 1) {
+          const angle = i * Math.PI * 2 / 9;
+          const distance = effect.radius * (.3 + progress * .65);
           const x = effect.x + Math.cos(angle) * distance;
           const y = effect.y + Math.sin(angle) * distance;
-          ctx.strokeStyle = effect.color;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(effect.x, effect.y);
-          ctx.lineTo(x, y);
-          ctx.stroke();
-          ctx.fillStyle = i % 2 ? '#d5edaa' : effect.color;
-          ctx.fillRect(x - 3, y - 3, 6, 6);
+          ctx.fillStyle = i % 2 ? '#987447' : '#e0b36f';
+          ctx.fillRect(x - 5, y - 5, 10, 10);
+          ctx.fillStyle = '#edd39b';
+          ctx.fillRect(x - 2, y - 8, 4, 4);
         }
+        ctx.strokeStyle = '#e0b36f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(effect.x, effect.y, effect.radius * (.25 + progress * .72), 10 + progress * 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.globalAlpha = 1;
-      } else if (effect.kind === 'tovan') {
+      } else if (effect.kind === 'wind') {
         ctx.globalAlpha = fade;
-        for (let ring = 0; ring < 3; ring += 1) {
-          ctx.strokeStyle = ring === 0 ? '#f1d89b' : effect.color;
-          ctx.lineWidth = ring === 0 ? 4 : 2;
+        for (let spiral = 0; spiral < 4; spiral += 1) {
+          ctx.strokeStyle = spiral % 2 ? '#d3ffc4' : effect.color;
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.ellipse(effect.x, effect.y, effect.radius * (.25 + progress * .7) + ring * 9, 8 + ring * 3, 0, 0, Math.PI * 2);
+          for (let step = 0; step <= 24; step += 1) {
+            const angle = step * .42 + spiral * Math.PI / 2 + progress * 2;
+            const distance = effect.radius * (.08 + step / 24 * (.35 + progress * .55));
+            const x = effect.x + Math.cos(angle) * distance;
+            const y = effect.y + Math.sin(angle) * distance * .72;
+            if (step === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
           ctx.stroke();
-        }
-        for (let i = 0; i < 8; i += 1) {
-          const angle = i * Math.PI / 4;
-          const distance = effect.radius * (.4 + progress * .5);
-          ctx.fillStyle = i % 2 ? '#857250' : '#d2ad71';
-          ctx.fillRect(effect.x + Math.cos(angle) * distance - 3, effect.y + Math.sin(angle) * distance - 3, 7, 7);
         }
         ctx.globalAlpha = 1;
       } else {
@@ -897,19 +807,10 @@
         ctx.globalAlpha = 1;
       } else {
         ctx.fillStyle = projectile.color;
-        if (projectile.heroId) {
-          const size = projectile.heroId === 'tovan' ? 8 : 6;
-          ctx.fillRect(Math.round(projectile.x - size / 2), Math.round(projectile.y - size / 2), size, size);
-          ctx.fillStyle = '#fff0bd';
-          ctx.fillRect(Math.round(projectile.x - 1), Math.round(projectile.y - 1), 2, 2);
-        } else {
-          ctx.beginPath();
-          ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#f5e5bb99';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
+        const size = projectile.element === 'earth' ? 8 : projectile.element === 'water' ? 6 : 5;
+        ctx.fillRect(Math.round(projectile.x - size / 2), Math.round(projectile.y - size / 2), size, size);
+        ctx.fillStyle = '#fff0bd';
+        ctx.fillRect(Math.round(projectile.x - 1), Math.round(projectile.y - 1), 2, 2);
       }
     }
   }
@@ -969,14 +870,11 @@
   canvas.addEventListener('mouseleave', () => { state.hoverTower = null; });
   ui.start.addEventListener('click', startWave);
   ui.pause.addEventListener('click', () => {
-    if (state.gameOver || state.menuOpen) return;
+    if (state.gameOver) return;
     state.paused = !state.paused;
     refreshUI();
   });
   ui.restart.addEventListener('click', resetGame);
-  ui.overlayAction.addEventListener('click', () => {
-    deployHero();
-  });
   ui.gameOverAction.addEventListener('click', resetGame);
 
   function resetGame() {
@@ -992,27 +890,16 @@
     state.active = false;
     state.paused = false;
     state.gameOver = false;
-    state.menuOpen = true;
-    state.heroChosen = null;
-    state.selectedHeroMenu = null;
     state.spawnQueue = [];
     state.breakTimer = 0;
     state.spawnTimer = 0;
     state.uiTimer = 0;
-    ui.heroMenu.classList.remove('hidden');
-    ui.gameOverContent.classList.add('hidden');
-    ui.overlay.classList.remove('hidden');
-    ui.overlayAction.disabled = true;
-    ui.overlayAction.innerHTML = 'CHOOSE A HERO <span>→</span>';
-    ui.heroDetail.textContent = 'Select a hero to see their move set.';
-    document.body.classList.add('hero-menu-open');
-    renderHeroMenu();
+    ui.overlay.classList.add('hidden');
     ui.placementHint.classList.add('hidden');
     canvas.style.cursor = 'crosshair';
     refreshUI();
   }
 
-  renderHeroMenu();
   refreshUI();
   requestAnimationFrame(frame);
 })();

@@ -8,9 +8,9 @@ Open `index.html` in a modern web browser, or serve this directory with any stat
 
 ## Play
 
-- Choose one of three original, anime-inspired pixel-art heroes from the opening menu. Each has a distinct attack and five paid upgrades; the fifth unlocks a powerful special move with its own visual and gameplay effect.
-- Tovan is the high-ground specialist: the hero starts on a marked hill and gains extra damage and range there.
-- Start with 150 gold and choose a defence from the shop.
+- Start with 150 gold and choose between four elemental towers: Fire, Water, Earth, and Wind. Each can be selected in the shop and placed on open ground.
+- Elemental passives apply burn, slow, poison, or growing Earth damage (up to 20% after five waves since placement).
+- Each tower has five paid upgrades. Upgrade three unlocks a unique area attack with its own visual effect and an expanded splash radius.
 - Click open ground to place it; towers cannot be placed on the trail or on top of another tower.
 - Select a built tower to see its range and upgrade or sell it.
 - Start a wave and keep raiders from reaching the gate. Waves grow in size and strength, and a warlord appears every fifth wave.

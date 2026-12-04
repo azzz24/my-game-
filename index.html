@@ -7,7 +7,7 @@
     <title>Verdant Keep — Tower Defence</title>
     <link rel="stylesheet" href="styles.css">
   </head>
-  <body class="hero-menu-open">
+  <body>
     <main class="game-shell">
       <header class="topbar">
         <a class="brand" href="#" aria-label="Verdant Keep home">
@@ -28,16 +28,16 @@
       <section class="game-layout" aria-label="Tower defence game">
         <aside class="sidebar shop-panel">
           <div class="section-heading">
-            <div><span class="eyebrow">DEFENCES</span><h1>Build your keep</h1></div>
+            <div><span class="eyebrow">ELEMENTAL DEFENCES</span><h1>Build your keep</h1></div>
             <span class="build-count" id="tower-count">0 BUILT</span>
           </div>
-          <p class="panel-intro">Your chosen hero joins the defence. Add towers on open ground.</p>
+          <p class="panel-intro">Choose an element, then place its tower on open ground. Every element has a unique passive.</p>
           <div class="tower-list" id="tower-shop"></div>
           <div class="selection-panel" id="selection-panel">
             <div class="selection-empty"><span class="empty-target">⌖</span><strong>No tower selected</strong><span>Build a tower or select one on the map to see its details.</span></div>
           </div>
           <div class="shop-footer">
-            <div class="hint-key">TIP <span>Each defence has a different way to stop the horde.</span></div>
+            <div class="hint-key">TIP <span>Upgrade 3 unlocks each tower's unique area attack.</span></div>
           </div>
         </aside>
 
@@ -48,22 +48,13 @@
           </div>
           <div class="canvas-wrap">
             <canvas id="game-canvas" width="1000" height="620" aria-label="Game map. Click to place a selected tower or select a built tower."></canvas>
-            <div class="game-overlay" id="game-overlay">
-              <div class="overlay-card menu-card" id="hero-menu">
-                <span class="overlay-emblem">✦</span>
-                <p class="eyebrow">CHOOSE YOUR FIRST UNIT</p>
-                <h2>Who will defend the pass?</h2>
-                <p class="menu-intro">Pick a hero to lead your keep. Each has a unique attack, five upgrades, and a powerful fifth-tier move.</p>
-                <div class="hero-choices" id="hero-choices" role="group" aria-label="Choose a hero"></div>
-                <div class="hero-detail" id="hero-detail">Select a hero to see their move set.</div>
-                <button class="primary-button" id="overlay-action" type="button" disabled>CHOOSE A HERO <span>→</span></button>
-              </div>
-              <div class="overlay-card game-over-card hidden" id="game-over-content">
+            <div class="game-overlay hidden" id="game-overlay">
+              <div class="overlay-card game-over-card">
                 <span class="overlay-emblem">✦</span>
                 <p class="eyebrow" id="overlay-eyebrow">THE PASS HAS FALLEN</p>
                 <h2 id="overlay-title">Your realm needs you.</h2>
                 <p id="overlay-message">Rally your defences and try again.</p>
-                <button class="primary-button" id="game-over-action" type="button">RETURN TO MENU <span>→</span></button>
+                <button class="primary-button" id="game-over-action" type="button">PLAY AGAIN <span>→</span></button>
               </div>
             </div>
             <div class="placement-hint hidden" id="placement-hint">CHOOSE AN OPEN SPOT</div>
@@ -89,7 +80,7 @@
           <div class="realm-note"><span>✦</span><p><strong>A keeper's wisdom</strong><br>Let enemies come to your towers. Build along the bends for maximum coverage.</p></div>
         </aside>
       </section>
-      <footer class="page-footer"><span>VERDANT KEEP <i>•</i> DEFEND THE REALM</span><span>PLACE UNITS <kbd>CLICK</kbd> <i>•</i> INSPECT <kbd>CLICK</kbd></span></footer>
+      <footer class="page-footer"><span>VERDANT KEEP <i>•</i> DEFEND THE REALM</span><span>PLACE ELEMENTAL TOWERS <kbd>CLICK</kbd> <i>•</i> INSPECT <kbd>CLICK</kbd></span></footer>
     </main>
     <script src="game.js"></script>
   </body>
